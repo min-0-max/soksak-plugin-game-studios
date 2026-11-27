@@ -334,3 +334,24 @@ test("a soul of the group source that the release does not hold refuses the buil
   assert.throws(() => buildRelease({ releaseFile, sha256, out, groupFile, patchDir }), /soul y of the group source is not in the release file/);
   assert.equal(existsSync(join(out, "plugin")), false, "a refused build wrote plugin/");
 }));
+
+// The web scaffold texts that release/patches/ corrects, read from the built output of the pinned release (pnpm test builds it first).
+// Each case names the new sentence that the built file holds and the old sentence that it must not hold.
+test("the built web scaffold and CI texts name PAGE_SHOT_BROWSER, and none names a page-shot.sh of the project", () => {
+  const built = (rel) => {
+    const path = join(ROOT, "plugin", rel);
+    if (!existsSync(path)) throw new Error(`${path} is missing: run make build first`);
+    return readFileSync(path, "utf8");
+  };
+  const cases = [
+    [".claude/engines/web/scaffold/playwright.config.ts", "if (process.env.PAGE_SHOT_BROWSER) return process.env.PAGE_SHOT_BROWSER;", "const script = '.claude/scripts/page-shot.sh';"],
+    [".claude/skills/test-setup/references/4-ci.md", "PAGE_SHOT_BROWSER: /usr/bin/google-chrome", "`.claude/` must be in the repository"],
+    [".claude/scripts/test-scaffold.sh", "that `PAGE_SHOT_BROWSER` names, or, in a session", "the one every check uses"],
+    [".claude/engines/web/README.md", "the browser that `PAGE_SHOT_BROWSER` names", "the browser `page-shot.sh --which` prints"],
+  ];
+  for (const [rel, expected, stale] of cases) {
+    const text = built(rel);
+    assert.ok(text.includes(expected), `${rel} does not hold the sentence: ${expected}`);
+    assert.ok(!text.includes(stale), `${rel} still holds the old sentence: ${stale}`);
+  }
+});
