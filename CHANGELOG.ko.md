@@ -5,3 +5,4 @@
 ## 0.0.1
 
 - 저장소를 추가한다: manifest, Claude Code Game Studios release의 pin, group 설계, checklist (T1).
+- release build를 추가한다: sha256 pin을 확인한 뒤 release `.claude/`의 나열한 폴더와 `LICENSE`를 `plugin/`에 복사한다 (T2).

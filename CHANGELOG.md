@@ -5,3 +5,4 @@
 ## 0.0.1
 
 - Adds the repository: the manifest, the pin of the Claude Code Game Studios release, the design of the group and the checklist (T1).
+- Adds the release build: it checks the sha256 pin, then copies the listed folders of the release `.claude/` and `LICENSE` into `plugin/` (T2).
