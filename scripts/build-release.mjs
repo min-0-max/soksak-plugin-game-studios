@@ -3,6 +3,7 @@
 // release/upstream.json (docs/group.md#maker-folder):
 //   plugin/.claude/<folder>/   each maker folder of scripts/paths.json, copied with every file and its mode, and its maker references
 //                              rewritten to $GAME_STUDIOS_PLUGIN/.claude/ (docs/group.md#project-relative-paths)
+//   plugin/hooks/hooks.json    the hooks of the release .claude/settings.json, each command naming ${CLAUDE_PLUGIN_ROOT}
 //   plugin/LICENSE             the license of the release file, copied with its mode
 // The release file must equal its sha256 pin before anything is extracted. Every check runs before the first write, so a refused
 // build writes no file. A .claude/ reference that no rule classifies, and a rule whose count differs from the release, refuse the
@@ -25,6 +26,42 @@ function listFiles(folder, prefix = "") {
     const path = prefix === "" ? entry.name : `${prefix}/${entry.name}`;
     return entry.isDirectory() ? listFiles(folder, path) : [path];
   });
+}
+
+// The hooks of the release settings run from the project; the plugin registers them through ${CLAUDE_PLUGIN_ROOT}.
+const HOOK_FOLDER = ".claude/hooks/";
+const HOOK_FROM = `$CLAUDE_PROJECT_DIR/${HOOK_FOLDER}`;
+const HOOK_TO = `\${CLAUDE_PLUGIN_ROOT}/${HOOK_FOLDER}`;
+
+// hooksOf returns the hooks object of the release settings, with each command naming the plugin root instead of the project folder.
+// A command that names the project variable outside .claude/hooks/, or a hook file that the release does not hold, is refused.
+export function hooksOf(source, releaseFile) {
+  const settingsFile = join(source, ".claude", "settings.json");
+  if (!existsSync(settingsFile)) throw new Error(`release file holds no .claude/settings.json: ${releaseFile}`);
+  let settings;
+  try {
+    settings = JSON.parse(readFileSync(settingsFile, "utf8"));
+  } catch (error) {
+    throw new Error(`release .claude/settings.json is not JSON: ${error.message}: ${releaseFile}`);
+  }
+  if (typeof settings.hooks !== "object" || settings.hooks === null) throw new Error(`release .claude/settings.json holds no hooks object: ${releaseFile}`);
+  const hooks = {};
+  for (const [event, groups] of Object.entries(settings.hooks)) {
+    hooks[event] = groups.map((group) => ({
+      ...group,
+      hooks: group.hooks.map((item) => {
+        if (typeof item.command !== "string") throw new Error(`${event}: hook command is not a string: ${releaseFile}`);
+        const command = item.command.replaceAll(HOOK_FROM, HOOK_TO);
+        if (command.includes("$CLAUDE_PROJECT_DIR")) throw new Error(`${event}: command names $CLAUDE_PROJECT_DIR outside .claude/hooks/: ${item.command}`);
+        for (const [, name] of item.command.matchAll(/\$CLAUDE_PROJECT_DIR\/\.claude\/hooks\/([^"\s;]+)/g)) {
+          if (name.includes("/")) throw new Error(`${event}: ${HOOK_FOLDER}${name} is not a file directly in the hooks folder`);
+          if (!existsSync(join(source, HOOK_FOLDER, name))) throw new Error(`${event}: ${HOOK_FOLDER}${name} is not in the release file: ${releaseFile}`);
+        }
+        return { ...item, command };
+      }),
+    }));
+  }
+  return hooks;
 }
 
 // scanReferences classifies the .claude/ references of the release text files: every file of .claude/ and the top-level CLAUDE.md.
@@ -66,6 +103,7 @@ export function buildRelease({ releaseFile, sha256, out, config = readRules(), v
       if (!existsSync(path) || !statSync(path).isDirectory()) throw new Error(`release file holds no .claude/${folder} folder: ${releaseFile}`);
     }
 
+    const hooks = hooksOf(source, releaseFile);
     const { references, errors, counts } = scanReferences(source, config);
     if (errors.length > 0) throw new Error(`${errors.join("\n")}\nrelease file: ${releaseFile}`);
     if (verifyCounts) {
@@ -89,6 +127,8 @@ export function buildRelease({ releaseFile, sha256, out, config = readRules(), v
       const rewritten = rewriteText(text, occurrences, config.rewrittenPrefix);
       if (rewritten !== text) writeFileSync(target, rewritten);
     }
+    mkdirSync(join(maker, "hooks"), { recursive: true });
+    writeFileSync(join(maker, "hooks", "hooks.json"), `${JSON.stringify({ hooks }, null, 2)}\n`);
     mkdirSync(maker, { recursive: true });
     cpSync(join(source, "LICENSE"), join(maker, "LICENSE"));
   } finally {

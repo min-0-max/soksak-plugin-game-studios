@@ -47,3 +47,15 @@ test("each maker reference of the built folder names the plugin variable, and no
   }
   assert.deepEqual(relative, []);
 });
+
+test("every hook command of the built hooks.json names the plugin root, and each hook file is in the built hooks folder", () => {
+  const written = JSON.parse(readFileSync(join(PLUGIN, "hooks", "hooks.json"), "utf8"));
+  const commands = Object.values(written.hooks).flatMap((groups) => groups.flatMap((group) => group.hooks.map((item) => item.command)));
+  assert.ok(commands.length > 0, "hooks.json holds no command");
+  for (const command of commands) {
+    assert.ok(!command.includes("$CLAUDE_PROJECT_DIR"), `command names the project folder: ${command}`);
+    const names = [...command.matchAll(/\$\{CLAUDE_PLUGIN_ROOT\}\/\.claude\/hooks\/([^"\s;]+)/g)].map((match) => match[1]);
+    assert.equal(names.length, 1, `command names one hook file: ${command}`);
+    assert.ok(existsSync(join(PLUGIN, ".claude", "hooks", names[0])), `hook file is missing from the built folder: ${names[0]}`);
+  }
+});

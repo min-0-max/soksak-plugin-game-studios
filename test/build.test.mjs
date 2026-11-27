@@ -15,11 +15,25 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 const TOP = "Claude-Code-Game-Studios-1.3.0";
 
+// The settings of the fixture release: a statusLine, which the hooks build does not read, and three hook events of the release.
+const hook = (file, extra = {}) => ({ type: "command", command: `echo \`# <#\` >/dev/null; bash "$CLAUDE_PROJECT_DIR/.claude/hooks/${file}"; exit $? #> ; exit 0`, ...extra });
+const SETTINGS = JSON.stringify({
+  statusLine: { type: "command", command: 'bash "$CLAUDE_PROJECT_DIR/.claude/statusline.sh"' },
+  hooks: {
+    SessionStart: [{ matcher: "", hooks: [hook("session-start.sh", { timeout: 10 })] }],
+    PreToolUse: [{ matcher: "Bash|PowerShell", hooks: [hook("validate-commit.sh", { timeout: 10 })] }],
+    Stop: [{ matcher: "", hooks: [hook("session-stop.sh", { timeout: 10, async: true })] }],
+  },
+}, null, 2) + "\n";
+
 // The files of the fixture release, relative to its top folder, with their modes. The folders of CLAUDE_FOLDERS hold one file each;
 // unlisted/, settings.json and README.md are outside the copy list and must not be copied.
 const FIXTURE = {
   ".claude/agents/x.md": { content: "---\nname: x\ndescription: Fixture agent.\n---\nRun `bash .claude/scripts/run.sh` and keep `.claude/settings.local.json` local.\nCheck with `godot --headless --path . -s res://.claude/scripts/godot-parse-check.gd -- res://src/a.gd`.\n", mode: 0o600 },
-  ".claude/settings.json": { content: "{}\n", mode: 0o644 },
+  ".claude/settings.json": { content: SETTINGS, mode: 0o644 },
+  ".claude/hooks/session-start.sh": { content: "#!/bin/sh\n", mode: 0o755 },
+  ".claude/hooks/validate-commit.sh": { content: "#!/bin/sh\n", mode: 0o755 },
+  ".claude/hooks/session-stop.sh": { content: "#!/bin/sh\n", mode: 0o755 },
   ".claude/unlisted/y": { content: "not copied\n", mode: 0o644 },
   ".claude/skills/s/SKILL.md": { content: "---\nname: s\ndescription: Fixture skill.\n---\n", mode: 0o644 },
   ".claude/rules/r.md": { content: "rule\n", mode: 0o644 },
@@ -99,12 +113,17 @@ test("a correct release file copies the listed folders of .claude/ and LICENSE, 
     ".claude/engines/e.md",
     ".claude/genres/g.md",
     ".claude/hooks/h.sh",
+    ".claude/hooks/session-start.sh",
+    ".claude/hooks/validate-commit.sh",
+    ".claude/hooks/session-stop.sh",
+    "hooks/hooks.json",
     "LICENSE",
   ];
   assert.deepEqual(listFiles(join(out, "plugin")).sort(), expected.sort());
   assert.equal(readFileSync(join(out, "plugin", "LICENSE"), "utf8"), FIXTURE.LICENSE.content);
 
-  for (const path of expected) {
+  // hooks/hooks.json is generated, not copied: the hooks test below checks its content.
+  for (const path of expected.filter((item) => item !== "hooks/hooks.json")) {
     const copied = join(out, "plugin", path);
     const source = join(work, "src", TOP, path);
     // A file with a .claude/ reference is rewritten by the path rules; the path tests below check its content.
@@ -166,5 +185,38 @@ test("a rule whose count differs from the release refuses the build and names th
   const config = JSON.parse(readFileSync(join(ROOT, "scripts", "paths.json"), "utf8"));
   const rules = config.rules.map((rule) => (rule.folder === "rules" && rule.kind === "maker" ? { ...rule, count: 999 } : rule));
   assert.throws(() => buildRelease({ releaseFile, sha256, out, config: { ...config, rules }, verifyCounts: true }), /rule rules: paths\.json counts 999, the release holds \d+/);
+  assert.equal(existsSync(join(out, "plugin")), false, "a refused build wrote plugin/");
+}));
+
+test("the build writes hooks.json with the events, matchers and commands of the release settings, naming the plugin root", () => withBuild(({ work, out }) => {
+  const { releaseFile, sha256 } = releaseFileOf(work);
+  buildRelease({ releaseFile, sha256, out });
+  const written = JSON.parse(readFileSync(join(out, "plugin", "hooks", "hooks.json"), "utf8"));
+  const settings = JSON.parse(SETTINGS);
+  assert.deepEqual(Object.keys(written.hooks), Object.keys(settings.hooks));
+  for (const [event, groups] of Object.entries(settings.hooks)) {
+    assert.equal(written.hooks[event].length, groups.length, `${event} groups`);
+    groups.forEach((group, index) => {
+      const expected = {
+        ...group,
+        hooks: group.hooks.map((item) => ({ ...item, command: item.command.replaceAll("$CLAUDE_PROJECT_DIR/.claude/hooks/", "${CLAUDE_PLUGIN_ROOT}/.claude/hooks/") })),
+      };
+      assert.deepEqual(written.hooks[event][index], expected, `${event} group ${index}`);
+    });
+  }
+  assert.equal(written.hooks.Stop[0].hooks[0].command, 'echo `# <#` >/dev/null; bash "${CLAUDE_PLUGIN_ROOT}/.claude/hooks/session-stop.sh"; exit $? #> ; exit 0');
+}));
+
+test("a hook command that names a project variable outside .claude/hooks/ refuses the build and writes no file", () => withBuild(({ work, out }) => {
+  const settings = SETTINGS.replace("/.claude/hooks/validate-commit.sh", "/scripts/validate-commit.sh");
+  const { releaseFile, sha256 } = releaseFileOf(work, { files: { ".claude/settings.json": { content: settings, mode: 0o644 } } });
+  assert.throws(() => buildRelease({ releaseFile, sha256, out }), /PreToolUse: command names \$CLAUDE_PROJECT_DIR outside \.claude\/hooks\//);
+  assert.equal(existsSync(join(out, "plugin")), false, "a refused build wrote plugin/");
+}));
+
+test("a hook command that names a file the release does not hold refuses the build and names the file", () => withBuild(({ work, out }) => {
+  const settings = SETTINGS.replace("session-stop.sh", "missing-stop.sh");
+  const { releaseFile, sha256 } = releaseFileOf(work, { files: { ".claude/settings.json": { content: settings, mode: 0o644 } } });
+  assert.throws(() => buildRelease({ releaseFile, sha256, out }), /Stop: \.claude\/hooks\/missing-stop\.sh is not in the release/);
   assert.equal(existsSync(join(out, "plugin")), false, "a refused build wrote plugin/");
 }));
