@@ -54,8 +54,30 @@ agent 파일은 경로 변경 외에는 그대로 복사한다. frontmatter(`too
 - `clis`: `claude`만. group이 claude hook을 쓰기 때문이다.
 - `agents`: `director` 다음에 혼 49개. `path`는 `.claude/agents/game-studios/director.md`와 `.claude/agents/<name>.md`다.
 - `variables`: `{"GAME_STUDIOS_PLUGIN": "{plugin}"}`.
-- `folders`: 스튜디오가 쓰는 프로젝트 파일과 폴더. release에서 측정한다(checklist T5). 적어도 프로젝트의 `design/`, `production/`, `prototypes/`, `src/`, `docs/`, `project.yaml`이다.
+- `folders`: `project.yaml`, `CLAUDE.md`, `.gitignore`, `design/`, `production/`, `docs/`, `prototypes/`, `tests/`, `assets/`, `evidence/`, `src/`, `Assets/`, `Source/`, 측정한 [프로젝트 폴더](#프로젝트-폴더).
 - `rules`: `Run the studio scripts and read the studio documents from $GAME_STUDIOS_PLUGIN; never copy the studio files into the project.`
+
+## 프로젝트 폴더
+
+스튜디오가 기본으로 쓰는 프로젝트 경로다. 각 행은 그 경로를 쓰는 release 파일과 줄을 적는다. 고정된 release(pinned release)에서 측정했다(checklist T5). test `test/group-folders.test.mjs`는 build된 release의 모든 쓰기 줄이 그 경로를 담는지, 그리고 [group 객체](#group-객체)의 `folders`가 같은 집합인지 확인한다. "사용자 확인 후"라고 표시된 행은 그 줄의 질문에 사용자가 답한 뒤에만 쓴다.
+
+| Folder | Writer | Path in the writer line | Condition |
+| --- | --- | --- | --- |
+| `project.yaml` | `.claude/skills/setup-engine/references/5.5-project-yaml.md:451` | `project.yaml` | 사용자 확인 후 |
+| `CLAUDE.md` | `.claude/skills/setup-engine/references/4-claude-md-stack.md:32` | `CLAUDE.md` | 사용자 확인 후 |
+| `.gitignore` | `.claude/scripts/web-scaffold.sh:167` | `.gitignore` | 덧붙임 |
+| `design/` | `.claude/skills/brainstorm/SKILL.md:92` | `design/` | `design/game-brief.md`, 폴더는 필요할 때 만든다 |
+| `production/` | `.claude/agents/economy-designer.md:43` | `production/` | `production/session-state/active.md` |
+| `docs/` | `.claude/skills/tech-debt/SKILL.md:74` | `docs/` | 사용자 확인 후 |
+| `prototypes/` | `.claude/skills/vertical-slice/SKILL.md:285` | `prototypes/` | `prototypes/index.md` |
+| `tests/` | `.claude/skills/test-setup/references/5-smoke-seed.md:8` | `tests/` | `tests/smoke/critical-paths.md` |
+| `assets/` | `.claude/skills/localize/SKILL.md:79` | `assets/` | 사용자 확인 후 |
+| `evidence/` | `.claude/skills/prototype/references/one-shot-2c-self-check.md:38` | `evidence/` | `evidence/self-check.tsv` |
+| `src/` | `.claude/engines/engines.tsv:2` | `src` | Godot과 Web의 code root |
+| `Assets/` | `.claude/engines/engines.tsv:3` | `Assets` | Unity의 code root |
+| `Source/` | `.claude/engines/engines.tsv:4` | `Source` | Unreal의 code root |
+
+code root와 test root는 engine에 따라 다르다. engine table `.claude/engines/engines.tsv`가 `engine.name`마다 이를 선언하므로, 스튜디오는 선택된 engine의 code root 아래에만 소스를 쓴다. release의 `tools/`, `studio-tests/`, `reports/`는 기본 흐름에 측정된 writer가 없어 목록에 없다.
 
 ## release의 설정
 

@@ -9,3 +9,4 @@
 - Adds the path rules: `scripts/paths.json` classifies the 1,332 `.claude/` references of the pinned release; the build rewrites the maker references to `$GAME_STUDIOS_PLUGIN` and refuses an unclassified reference (T3).
 - Rewrites the Godot parse check calls of the release skills to the plugin script path, because `-s` takes a script path and `--path` keeps the project root (T3-1).
 - Adds `plugin/hooks/hooks.json`: the hooks of the release settings, each command naming `${CLAUDE_PLUGIN_ROOT}` (T4).
+- Lists the project folders that the studio writes, each with the release line that writes it, measured from the pinned release (T5).

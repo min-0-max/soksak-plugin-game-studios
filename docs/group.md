@@ -54,8 +54,30 @@ The agent files are copied unchanged apart from the path rewrite; their frontmat
 - `clis`: `claude` only, because the group needs claude hooks.
 - `agents`: `director`, then the 49 souls, with `path` `.claude/agents/game-studios/director.md` and `.claude/agents/<name>.md`.
 - `variables`: `{"GAME_STUDIOS_PLUGIN": "{plugin}"}`.
-- `folders`: the project files and folders that the studio writes, measured from the release (checklist T5): at least `design/`, `production/`, `prototypes/`, `src/`, `docs/` of the project and `project.yaml`.
+- `folders`: `project.yaml`, `CLAUDE.md`, `.gitignore`, `design/`, `production/`, `docs/`, `prototypes/`, `tests/`, `assets/`, `evidence/`, `src/`, `Assets/`, `Source/`, the measured [project folders](#project-folders).
 - `rules`: `Run the studio scripts and read the studio documents from $GAME_STUDIOS_PLUGIN; never copy the studio files into the project.`
+
+## Project folders
+
+The studio writes these project paths by default. Each row names the release file and line that writes the path, measured from the pinned release (checklist T5). The test `test/group-folders.test.mjs` checks that every line of the built release contains its path and that the `folders` of the [group object](#group-object) are the same set. A row marked "after confirmation" writes only after the user answers the question on that line.
+
+| Folder | Writer | Path in the writer line | Condition |
+| --- | --- | --- | --- |
+| `project.yaml` | `.claude/skills/setup-engine/references/5.5-project-yaml.md:451` | `project.yaml` | after confirmation |
+| `CLAUDE.md` | `.claude/skills/setup-engine/references/4-claude-md-stack.md:32` | `CLAUDE.md` | after confirmation |
+| `.gitignore` | `.claude/scripts/web-scaffold.sh:167` | `.gitignore` | appended |
+| `design/` | `.claude/skills/brainstorm/SKILL.md:92` | `design/` | `design/game-brief.md`, folders created as needed |
+| `production/` | `.claude/agents/economy-designer.md:43` | `production/` | `production/session-state/active.md` |
+| `docs/` | `.claude/skills/tech-debt/SKILL.md:74` | `docs/` | after confirmation |
+| `prototypes/` | `.claude/skills/vertical-slice/SKILL.md:285` | `prototypes/` | `prototypes/index.md` |
+| `tests/` | `.claude/skills/test-setup/references/5-smoke-seed.md:8` | `tests/` | `tests/smoke/critical-paths.md` |
+| `assets/` | `.claude/skills/localize/SKILL.md:79` | `assets/` | after confirmation |
+| `evidence/` | `.claude/skills/prototype/references/one-shot-2c-self-check.md:38` | `evidence/` | `evidence/self-check.tsv` |
+| `src/` | `.claude/engines/engines.tsv:2` | `src` | code root of Godot and Web |
+| `Assets/` | `.claude/engines/engines.tsv:3` | `Assets` | code root of Unity |
+| `Source/` | `.claude/engines/engines.tsv:4` | `Source` | code root of Unreal |
+
+The code root and the test root depend on the engine: the engine table `.claude/engines/engines.tsv` declares them per `engine.name`, so the studio writes its source under the code root of the chosen engine only. The release folders `tools/`, `studio-tests/` and `reports/` have no measured writer in the default flow and are not listed.
 
 ## Settings of the release
 
