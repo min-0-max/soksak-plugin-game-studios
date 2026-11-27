@@ -5,9 +5,9 @@
 // disposable CLAUDE_CONFIG_DIR and an empty project. The check never reads the home folder or the configuration folder of the person.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const SERVICE = "soksak-soul-check";
@@ -50,6 +50,25 @@ function digest(folder) {
   return files.join("\n");
 }
 
+// realOf returns the path with every symbolic link of its existing part resolved; the part that does not exist is appended unchanged.
+function realOf(path) {
+  const rest = [];
+  let current = resolve(path);
+  while (!existsSync(current)) {
+    rest.unshift(basename(current));
+    const parent = dirname(current);
+    if (parent === current) break;
+    current = parent;
+  }
+  return join(realpathSync(current), ...rest);
+}
+
+// projectPathOf returns the path of file relative to projectRoot. Both are resolved through their real paths, so a path that the session
+// reports through a symbolic link, such as /private/var for /var on macOS, lies in the project that is given through the link.
+export function projectPathOf(projectRoot, file) {
+  return relative(realOf(projectRoot), realOf(file));
+}
+
 // inFolders reports whether a project-relative path lies in one of the folders of the group object: an entry that ends with "/"
 // names a folder, and any other entry names one file.
 export function inFolders(file, folders) {
@@ -74,7 +93,7 @@ export function judgeSession({ status, events, projectRoot, folders, makerChange
   const calls = events.filter((event) => event.type === "assistant").flatMap((event) => event.message.content.filter((part) => part.type === "tool_use"));
   const scripts = calls.filter((call) => call.name === "Bash" && String(call.input.command).includes("$GAME_STUDIOS_PLUGIN/.claude/scripts/"));
   if (scripts.length === 0) problems.push("the session ran no studio script of $GAME_STUDIOS_PLUGIN");
-  const writes = calls.filter((call) => call.name === "Write" || call.name === "Edit").map((call) => relative(projectRoot, call.input.file_path));
+  const writes = calls.filter((call) => call.name === "Write" || call.name === "Edit").map((call) => projectPathOf(projectRoot, call.input.file_path));
   for (const file of writes) {
     if (!inFolders(file, folders)) problems.push(`the session wrote ${file}, outside the project folders`);
   }
@@ -126,7 +145,7 @@ async function runCheck() {
     process.stdout.write(`skill calls: ${calls.filter((c) => c.name === "Skill").map((c) => c.input.skill).join(" > ") || "none"}\n`);
     process.stdout.write(`studio scripts: ${calls.filter((c) => c.name === "Bash" && String(c.input.command).includes("$GAME_STUDIOS_PLUGIN/.claude/scripts/")).map((c) => c.input.command.slice(0, 160)).join(" | ") || "none"}\n`);
     process.stdout.write(`godot commands: ${calls.filter((c) => c.name === "Bash" && /\bgodot\b/.test(String(c.input.command))).map((c) => c.input.command.slice(0, 200)).join(" | ") || "none"}\n`);
-    process.stdout.write(`files written: ${calls.filter((c) => c.name === "Write" || c.name === "Edit").map((c) => relative(project, c.input.file_path)).join(", ") || "none"}\n`);
+    process.stdout.write(`files written: ${calls.filter((c) => c.name === "Write" || c.name === "Edit").map((c) => projectPathOf(project, c.input.file_path)).join(", ") || "none"}\n`);
     process.stdout.write(`permission denials: ${(result.permission_denials ?? []).map((d) => `${d.tool_name}`).join(", ") || "none"}\n`);
     if (problems.length > 0) {
       process.stderr.write(`check-session: ${problems.join("; ")}\n`);

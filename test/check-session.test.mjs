@@ -3,7 +3,9 @@
 // than SessionStart, and changes no file of the maker folder. The live run itself is `make check-session`; these tests use fixtures.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import { judgeSession, readToken } from "../scripts/check-session.mjs";
 
@@ -78,4 +80,20 @@ test("a changed maker folder is refused", () => {
 
 test("a non-zero exit of claude is refused", () => {
   assert.ok(judgeSession({ ...passing(), status: 1 }).some((problem) => problem.includes("exited with status 1")));
+});
+
+test("a write that the session reports under the real path of the project is inside the project", () => {
+  // On macOS the temporary folder is a link: /var/folders is /private/var/folders, and the session reports the real path.
+  const root = mkdtempSync(join(tmpdir(), "game-studios-root-"));
+  try {
+    const real = realpathSync(root);
+    mkdirSync(join(real, "design"));
+    const input = passing();
+    input.projectRoot = root;
+    input.events[4].message.content = [{ type: "tool_use", name: "Write", input: { file_path: join(real, "design", "game-brief.md") } }];
+    input.events[4].message.content.unshift({ type: "tool_use", name: "Bash", input: { command: 'bash "$GAME_STUDIOS_PLUGIN/.claude/scripts/project-state.sh"' } });
+    assert.deepEqual(judgeSession(input), []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
