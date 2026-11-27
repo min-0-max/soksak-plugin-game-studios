@@ -31,12 +31,13 @@ release는 프로젝트에 복사해 쓰도록 만들어졌다. 본문과 script
 - `CLAUDE.md`의 `@` import는 `maker` 참조지만 `CLAUDE.md`를 복사하지 않으므로 build가 바꾸지 않는다. director build(checklist T6)가 이를 해석하고 `director.md`에 같은 변경을 적용한다.
 - `production/`과 bare `.claude/`는 프로젝트 자신의 폴더를 가리키며, 주석도 그렇게 적는다. 유지한다.
 
-열린 결정은 어떤 변경도 맞지 않아서 그대로 둔다.
+어떤 변경도 맞지 않아 그대로 둔다. 이유는 다음과 같다.
 
-- `.claude/engines/web/scaffold/playwright.config.ts`는 `.claude/scripts/page-shot.sh`를 가리킨다. `web-scaffold.sh`가 이 파일을 프로젝트에 복사하는데, plugin 모델에서 그 script는 프로젝트에 없다.
-- `res://.claude/scripts/godot-parse-check.gd`(`.claude/skills/dev-story/SKILL.md:232`, `.claude/skills/setup-engine/references/5.5-project-yaml.md:264`): Godot는 `res://`를 프로젝트 안에서만 푼다.
-- `.claude/docs/hooks-reference/pre-commit-code-quality.md:24`는 `$(git rev-parse --show-toplevel)`에서 `yaml-helper.sh`를 읽는다. 프로젝트의 git hook이다.
-- 바뀐 script가 실행되는 환경에는 `$GAME_STUDIOS_PLUGIN`이 설정되어야 한다. `agent-check.sh`와 `artifact-check.sh`가 바뀐 뒤 이를 읽는다. 이를 실행하는 session과 hook은 checklist T9와 T10이 검증한다.
+- `.claude/engines/web/scaffold/playwright.config.ts`는 `.claude/scripts/page-shot.sh`를 가리킨다. `web-scaffold.sh`가 이 파일을 프로젝트에 복사하는데, plugin 모델에서 그 script는 프로젝트에 없다. 결정은 web engine을 scaffold하는 측정된 session을 기다린다(checklist T13, T10을 기다린다).
+- `.claude/docs/hooks-reference/pre-commit-code-quality.md:24`는 사용자가 프로젝트에 설치하는 git hook을 설명한다. 예시는 그대로 둔다.
+- 바뀐 script에는 session 환경에 `$GAME_STUDIOS_PLUGIN`이 설정되어야 한다. group 변수가 이를 설정하며, checklist T9가 검증한다.
+
+`dev-story`와 `setup-engine`의 Godot parse check 호출(`godot --path . -s res://.claude/scripts/godot-parse-check.gd`)은 plugin 파일로 바꾼다. `-s`는 script 경로를 받고, `--path`가 script 인수의 `res://` 루트로 프로젝트를 유지하기 때문이다(checklist T3-1). 이 호출을 Godot로 실행한 측정은 아직 없다.
 
 ## 혼
 

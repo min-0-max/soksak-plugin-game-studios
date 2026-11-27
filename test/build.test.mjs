@@ -18,7 +18,7 @@ const TOP = "Claude-Code-Game-Studios-1.3.0";
 // The files of the fixture release, relative to its top folder, with their modes. The folders of CLAUDE_FOLDERS hold one file each;
 // unlisted/, settings.json and README.md are outside the copy list and must not be copied.
 const FIXTURE = {
-  ".claude/agents/x.md": { content: "---\nname: x\ndescription: Fixture agent.\n---\nRun `bash .claude/scripts/run.sh` and keep `.claude/settings.local.json` local.\n", mode: 0o600 },
+  ".claude/agents/x.md": { content: "---\nname: x\ndescription: Fixture agent.\n---\nRun `bash .claude/scripts/run.sh` and keep `.claude/settings.local.json` local.\nCheck with `godot --headless --path . -s res://.claude/scripts/godot-parse-check.gd -- res://src/a.gd`.\n", mode: 0o600 },
   ".claude/settings.json": { content: "{}\n", mode: 0o644 },
   ".claude/unlisted/y": { content: "not copied\n", mode: 0o644 },
   ".claude/skills/s/SKILL.md": { content: "---\nname: s\ndescription: Fixture skill.\n---\n", mode: 0o644 },
@@ -144,6 +144,13 @@ test("a maker reference is rewritten to the plugin variable, and a project refer
   const text = readFileSync(join(out, "plugin", ".claude", "agents", "x.md"), "utf8");
   assert.ok(text.includes("Run `bash $GAME_STUDIOS_PLUGIN/.claude/scripts/run.sh`"), text);
   assert.ok(text.includes("keep `.claude/settings.local.json` local."), text);
+}));
+
+test("a Godot --script call names the plugin script, and keeps the project as the --path", () => withBuild(({ work, out }) => {
+  const { releaseFile, sha256 } = releaseFileOf(work);
+  buildRelease({ releaseFile, sha256, out });
+  const text = readFileSync(join(out, "plugin", ".claude", "agents", "x.md"), "utf8");
+  assert.ok(text.includes("godot --headless --path . -s $GAME_STUDIOS_PLUGIN/.claude/scripts/godot-parse-check.gd -- res://src/a.gd`"), text);
 }));
 
 test("an unclassified .claude/ reference refuses the build, names the file, the line and the path, and writes no file", () => withBuild(({ work, out }) => {

@@ -7,3 +7,4 @@
 - 저장소를 추가한다: manifest, Claude Code Game Studios release의 pin, group 설계, checklist (T1).
 - release build를 추가한다: sha256 pin을 확인한 뒤 release `.claude/`의 나열한 폴더와 `LICENSE`를 `plugin/`에 복사한다 (T2).
 - 경로 규칙을 추가한다: `scripts/paths.json`이 고정된 release의 `.claude/` 참조 1,332개를 분류하고, build는 메이커 참조를 `$GAME_STUDIOS_PLUGIN`으로 바꾸며 분류되지 않은 참조를 거부한다 (T3).
+- release skill의 Godot parse check 호출을 plugin script 경로로 바꾼다. `-s`는 script 경로를 받고 `--path`가 프로젝트 루트를 유지하기 때문이다 (T3-1).

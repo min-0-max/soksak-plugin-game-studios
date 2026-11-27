@@ -31,12 +31,13 @@ The classification of the pinned release, from its sources:
 - The `@` imports of `CLAUDE.md` are `maker` references, but `CLAUDE.md` is not copied, so the build does not rewrite them. The director build (checklist T6) resolves them and applies the same rewrite to `director.md`.
 - `production/` and the bare `.claude/` name the project's own folders, and comments name them; they are kept.
 
-Open decisions, kept unchanged because no rewrite is correct for them:
+Kept unchanged, with the reason:
 
-- `.claude/engines/web/scaffold/playwright.config.ts` names `.claude/scripts/page-shot.sh`. `web-scaffold.sh` copies this file into the project, where the script does not exist under the plugin model.
-- `res://.claude/scripts/godot-parse-check.gd` (`.claude/skills/dev-story/SKILL.md:232`, `.claude/skills/setup-engine/references/5.5-project-yaml.md:264`): Godot resolves `res://` inside the project only.
-- `.claude/docs/hooks-reference/pre-commit-code-quality.md:24` sources `yaml-helper.sh` from `$(git rev-parse --show-toplevel)`, which is a project git hook.
-- `$GAME_STUDIOS_PLUGIN` must be set in the environment of the rewritten scripts. `agent-check.sh` and `artifact-check.sh` read it after the rewrite; the sessions and hooks that run them are verified by checklist T9 and T10.
+- `.claude/engines/web/scaffold/playwright.config.ts` names `.claude/scripts/page-shot.sh`. `web-scaffold.sh` copies this file into the project, where the script does not exist under the plugin model. The decision waits for a measured session that scaffolds the web engine (checklist T13, which waits for T10).
+- `.claude/docs/hooks-reference/pre-commit-code-quality.md:24` documents a git hook that the person installs in the project; the example is kept unchanged.
+- `$GAME_STUDIOS_PLUGIN` must be set in the session environment for the rewritten scripts. The group variable sets it, and checklist T9 verifies this.
+
+The Godot parse check calls of `dev-story` and `setup-engine` (`godot --path . -s res://.claude/scripts/godot-parse-check.gd`) are rewritten to the plugin file, because `-s` takes a script path and `--path` keeps the project as the `res://` root for the script arguments (checklist T3-1). Running Godot on this call is not yet measured.
 
 ## Souls
 
