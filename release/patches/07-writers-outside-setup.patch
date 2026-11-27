@@ -1,0 +1,176 @@
+diff --git a/.claude/hooks/session-start.sh b/.claude/hooks/session-start.sh
+index 3903eb5..64c047b 100644
+--- a/.claude/hooks/session-start.sh
++++ b/.claude/hooks/session-start.sh
+@@ -241,17 +241,17 @@ if [ -n "$CODE_ROOT" ] && [ -d "$CODE_ROOT" ]; then
+ fi
+ 
+ # --- engine reference vs configured engine -----------------------------------
+-# /setup-engine, the grow's record step and /project-settings write CLAUDE.md's
+-# ENGINE-REFERENCE-IMPORT line; the template ships with none until an engine is
++# /setup-engine and /project-settings write the Engine Reference line of
++# .claude/docs/technical-preferences.md; the template ships with none until an engine is
+ # set. Edit engine.name in project.yaml by hand and the import keeps loading the
+ # previous engine's reference as project instructions -- every session, silently --
+ # or, with no line yet, loads none.
+ # An OBSERVATION, never an action (CLAUDE.md): it reports, the user decides.
+ # Printed BEFORE the session state: hook output past 10,000 characters is cut
+ # to a preview, so a warning below a long checkpoint could be lost.
+-if [ -f project.yaml ] && [ -f CLAUDE.md ]; then
+-    ERI=$(grep -m1 -E '^@docs/engine-reference/[a-z]+/VERSION\.md' CLAUDE.md 2>/dev/null \
+-          | sed -n 's|^@docs/engine-reference/\([a-z]*\)/VERSION\.md.*|\1|p')
++if [ -f project.yaml ] && [ -f .claude/docs/technical-preferences.md ]; then
++    ERI=$(grep -m1 -E '^- \*\*Engine Reference\*\*: docs/engine-reference/[a-z]+/VERSION\.md' .claude/docs/technical-preferences.md 2>/dev/null \
++          | sed -n 's|^.*docs/engine-reference/\([a-z]*\)/VERSION\.md.*|\1|p')
+     # engine.name, not the first `name:` line: `project.name: Marrow` above the
+     # engine block read as engine "marrow" and warned on a correct project. The
+     # first word only, so "Unreal Engine 5" is the unreal reference folder.
+@@ -263,10 +263,10 @@ if [ -f project.yaml ] && [ -f CLAUDE.md ]; then
+         echo ""
+         echo "!! ENGINE REFERENCE MISMATCH"
+         echo "   project.yaml engine.name : $CFG"
+-        echo "   CLAUDE.md imports        : docs/engine-reference/$ERI/VERSION.md"
++        echo "   Engine Reference line    : docs/engine-reference/$ERI/VERSION.md"
+         echo "   Every session is loading the $ERI reference on a $CFG project."
+-        echo "   Fix: re-run /setup-engine, or edit the ENGINE-REFERENCE-IMPORT line."
+-    elif [ -z "$ERI" ] && [ -n "$CFG" ] && [ -f "docs/engine-reference/$CFG/VERSION.md" ]          && grep -q 'ENGINE-REFERENCE-IMPORT' CLAUDE.md 2>/dev/null; then
++        echo "   Fix: re-run /setup-engine, or edit the Engine Reference line of .claude/docs/technical-preferences.md."
++    elif [ -z "$ERI" ] && [ -n "$CFG" ] && [ -f "docs/engine-reference/$CFG/VERSION.md" ]          && grep -q '^- \*\*Engine Reference\*\*:' .claude/docs/technical-preferences.md 2>/dev/null; then
+         echo ""
+         echo "!! NO ENGINE REFERENCE IMPORTED"
+         echo "   project.yaml engine.name : $CFG"
+diff --git a/.claude/scripts/one-shot-grow.sh b/.claude/scripts/one-shot-grow.sh
+index 77f75aa..b9ed1a5 100644
+--- a/.claude/scripts/one-shot-grow.sh
++++ b/.claude/scripts/one-shot-grow.sh
+@@ -27,8 +27,8 @@
+ #            story.png copied to accepted.tsv and accepted.png (the person said its change was
+ #            meant)
+ #   record   project.yaml's engine.name Web and engine.version (Vite's, from package.json),
+-#            written only when engine.name is unset; a set Web is left as it is. On Web, CLAUDE.md's
+-#            engine reference import and Technology Stack placeholders too, as /setup-engine does
++#            written only when engine.name is unset; a set Web is left as it is. The grow writes no
++#            engine reference line and no Technology Stack: /setup-engine owns them
+ #   --hookless   a game without the starter's hook (brought in by the door): the runs step its own loop
+ #                (one-shot-run.sh --hookless); a later replay uses the reference's choice
+ #   --stop STEP  where the run stops (60 a second), default 3600 (a minute of play); the frames of its last two
+@@ -55,7 +55,7 @@
+ #  copy:   the guard's rows, then CREATED <path> | EXISTS <path> (never overwritten), and
+ #          config   <n entries> <n sliders>           data/config.json, one entry a line
+ #          config_lost <key> <why>                    a value JSON cannot hold (a function...)
+-#          gitignore <line> added                      a scaffold line the .gitignore lacked
++#          gitignore <line> missing                    a scaffold line the .gitignore lacks, listed, not written
+ #          left     <what> <detail>                   not carried: the skill's (vendor, scripts)
+ #          NEEDS    npm_install npm ci
+ #  replay: run <which> <rows file> <png> <exit>       one row a run (one-shot-run.sh's exit)
+@@ -71,7 +71,7 @@
+ #          errors <n>                                 crash, error and uncaught rows in the run
+ #          not_assessed <why>                         nothing was played
+ #  record: engine written|kept|set <name> [<version>]   set: another engine; nothing is written
+-#          claude_md written|kept|not_written <why>   on Web: CLAUDE.md's engine import and stack
++#          tech_prefs not_written <why>               on Web: the engine reference and stack are /setup-engine's
+ #  accept: accepted <rows file> <png>                 not_assessed <why> (exit 4): no story run
+ #
+ # Exit codes: 0 done (guard: every check passed); 1 a file could not be read or written;
+@@ -235,8 +235,7 @@ copy() {
+       tr -d '\r' < .gitignore | grep -qxF "$l" || printf '%s\n' "$l"
+     done > "$t/miss"
+     if [ -s "$t/miss" ]; then
+-      { [ -z "$(tail -c 1 .gitignore)" ] || echo; echo; echo '# === Web: Vite, Vitest and Playwright output ==='; cat "$t/miss"; } >> .gitignore
+-      while IFS= read -r l; do printf 'gitignore\t%s\tadded\n' "$l"; done < "$t/miss"
++      while IFS= read -r l; do printf 'gitignore\t%s\tmissing\n' "$l"; done < "$t/miss"
+     fi
+   else put .gitignore "$t/s/.gitignore" || rc=1; fi
+ 
+@@ -416,7 +415,7 @@ record() {
+   case "$eng" in "["*|*"TO BE CONFIGURED"*) eng="" ;; esac
+   ver=$(tr -d '\r' < package.json 2>/dev/null | sed -n 's/^[[:blank:]]*"vite":[[:blank:]]*"\([^"]*\)".*/\1/p' | head -1)
+   if [ -n "$eng" ]; then
+-    if [ "$eng" = Web ]; then printf 'engine\tkept\tWeb\n'; claude_md "$ver"; else printf 'engine\tset\t%s\n' "$eng"; fi
++    if [ "$eng" = Web ]; then printf 'engine\tkept\tWeb\n'; tech_prefs; else printf 'engine\tset\t%s\n' "$eng"; fi
+     return 0
+   fi
+   [ -f project.yaml ] || { printf 'engine\tnot_written\tno project.yaml\n'; return 0; }
+@@ -433,31 +432,13 @@ record() {
+     END { flush(); if (!found) { print ""; print "engine:"; print "  name: \"Web\""; if (ver != "") print "  version: \"" ver "\"" } }' > project.yaml.grow || { rm -f project.yaml.grow; exit 1; }
+   mv project.yaml.grow project.yaml || exit 1
+   printf 'engine\twritten\tWeb\t%s\n' "${ver:--}"
+-  claude_md "$ver"
++  tech_prefs
+ }
+ 
+-# CLAUDE.md on a Web project, as /setup-engine writes it: the ENGINE-REFERENCE-IMPORT line points
+-# at the web reference, and each Technology Stack line still a placeholder ([CHOOSE...] or
+-# [SPECIFY...]) gets Web's. A line already filled in is left as it is. The template ships with
+-# no import line until an engine is set, so with none the line goes in right after the marker
+-# comment's closing -->.
+-claude_md() { # claude_md <vite version>
+-  [ -f CLAUDE.md ] || { printf 'claude_md\tnot_written\tno CLAUDE.md\n'; return 0; }
+-  tr -d '\r' < CLAUDE.md | awk -v ver="$1" '
+-    /^@docs\/engine-reference\/[a-z]+\/VERSION\.md/ && !imp { imp = 1; pend = 0; print "@docs/engine-reference/web/VERSION.md"; next }
+-    pend { pend = 0; if (!imp) { imp = 1; print "@docs/engine-reference/web/VERSION.md" } }
+-    /ENGINE-REFERENCE-IMPORT/ && !mk { mk = 1 }
+-    mk == 1 && /-->/ { mk = 2; pend = 1; print; next }
+-    /^- \*\*Engine\*\*: \[/ { print "- **Engine**: Web" (ver != "" ? " (Vite " ver ")" : ""); next }
+-    /^- \*\*Language\*\*: \[/ { print "- **Language**: TypeScript"; next }
+-    /^- \*\*Build System\*\*: \[/ { print "- **Build System**: Vite — `npm run build` for `dist/`, `npm run build:single` for one self-contained HTML file"; next }
+-    /^- \*\*Asset Pipeline\*\*: \[/ { print "- **Asset Pipeline**: plain files in `assets/`, imported in the code"; next }
+-    { print }' > CLAUDE.md.grow || { rm -f CLAUDE.md.grow; exit 1; }
+-  if tr -d '\r' < CLAUDE.md | cmp -s CLAUDE.md.grow -; then
+-    rm -f CLAUDE.md.grow; printf 'claude_md\tkept\n'
+-  else
+-    mv CLAUDE.md.grow CLAUDE.md || exit 1; printf 'claude_md\twritten\n'
+-  fi
++# The engine reference line and the Technology Stack live in .claude/docs/technical-preferences.md, which /setup-engine
++# writes; the grow writes neither, and its record says so.
++tech_prefs() {
++  printf 'tech_prefs\tnot_written\tthe Engine Reference line and Technology Stack are written by /setup-engine\n'
+ }
+ 
+ case "$CMD" in
+diff --git a/.claude/skills/project-settings/SKILL.md b/.claude/skills/project-settings/SKILL.md
+index 602726e..cadbbcd 100644
+--- a/.claude/skills/project-settings/SKILL.md
++++ b/.claude/skills/project-settings/SKILL.md
+@@ -339,11 +339,10 @@ When the effective value is empty (key not set anywhere), print just:
+    - Prompt: ``Set `<key>=<value>` in `project.yaml`?``
+    - Options: `[A] Yes, write` / `[B] No, cancel`
+ 
+-   When `<key>` is `engine.name`, the same write points CLAUDE.md's
+-   `ENGINE-REFERENCE-IMPORT` line at `@docs/engine-reference/<engine>/VERSION.md`
+-   (the value's first word, lowercased), inserting it right after the marker
+-   comment's closing `-->` when there is none yet, so no session loads another engine's
+-   reference: name `CLAUDE.md` in the prompt too. The rest of an engine (its
++   When `<key>` is `engine.name`, the same write points the `- **Engine Reference**:` line of
++   `.claude/docs/technical-preferences.md` at `docs/engine-reference/<engine>/VERSION.md`
++   (the value's first word, lowercased), adding the line when there is none yet, so no session
++   loads another engine's reference: name `.claude/docs/technical-preferences.md` in the prompt too. The rest of an engine (its
+    version, folders and Technology Stack) is `/setup-engine`'s: say so in one line.
+ 
+ 5. **Write**: edit `project.yaml` in place. The edit strategy depends on what
+diff --git a/.claude/skills/prototype/references/one-shot-5-grow.md b/.claude/skills/prototype/references/one-shot-5-grow.md
+index 0869d36..d6bd11f 100644
+--- a/.claude/skills/prototype/references/one-shot-5-grow.md
++++ b/.claude/skills/prototype/references/one-shot-5-grow.md
+@@ -177,9 +177,8 @@ bash .claude/scripts/one-shot-grow.sh record <name>
+ 
+ It writes `engine.name: Web` and `engine.version` into `project.yaml` only when the engine was
+ unset (`engine written`); a set `Web` stays (`engine kept`). Nothing else in `project.yaml`
+-changes. `claude_md written` points CLAUDE.md's engine reference import at
+-`docs/engine-reference/web/VERSION.md` and fills its Technology Stack lines that were still
+-placeholders, as `/setup-engine` does, so no session loads another engine's reference. Then:
++changes. `tech_prefs not_written` writes neither the engine reference line nor the Technology
++Stack: `/setup-engine` owns both, in `.claude/docs/technical-preferences.md`. Then:
+ 
+ - **The brief:** `design/game-brief.md` stays the design record. Mark each Features line from
+   what the grown game does: built `[x]`, not yet `[ ]`. Keep, Avoid and Out of scope stay word
+@@ -191,8 +190,7 @@ placeholders, as `/setup-engine` does, so no session loads another engine's refe
+   (`typescript.png`), a line naming what was NOT ASSESSED, or "nothing", and one naming what is
+   still `Loose`. Look at `typescript.png` beside `reference.png` before writing it.
+ 
+-Commit (`chore: <name> grown: engine Web, record and screenshot`), with `CLAUDE.md` in it when
+-the row said `written`, then `git tag grown/<name>`.
++Commit (`chore: <name> grown: engine Web, record and screenshot`), then `git tag grown/<name>`.
+ 
+ ## 8. Handover (step 6)
+ 

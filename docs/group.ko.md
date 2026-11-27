@@ -116,19 +116,19 @@ build는 `plugin/.claude/agents/game-studios/director.md`를 frontmatter `name: 
   ],
   "variables": {"GAME_STUDIOS_PLUGIN": "{plugin}"},
   "folders": [".game-studios/", "design/", "production/", "docs/", "prototypes/", "tests/", "assets/", "evidence/", "src/", "Assets/", "Source/"],
-  "rules": ["Run the studio scripts and read the studio documents from $GAME_STUDIOS_PLUGIN; never copy the studio files into the project.", "Keep the project configuration in .game-studios/project.yaml and the technical preferences in .game-studios/technical-preferences.md, both in the .game-studios/ folder of the project."]
+  "rules": ["Run the studio scripts and read the studio documents from $GAME_STUDIOS_PLUGIN; never copy the studio files into the project.", "Keep the project configuration in .game-studios/project.yaml and the technical preferences in .game-studios/technical-preferences.md, both in the .game-studios/ folder of the project.", "Read .game-studios/technical-preferences.md, and the engine reference file that its Engine Reference line names, before writing code for the project.", "Keep each soul's notes under .game-studios/memory/<agent>/, where <agent> is the soul's name."]
 }
 ```
 
 ## 프로젝트 폴더
 
-스튜디오가 기본으로 쓰는 프로젝트 경로다. 각 행은 그 경로를 쓰는 release 파일과 줄을 적는다. 고정된 release(pinned release)에서 측정했다(checklist T5). test `test/group-folders.test.mjs`는 build된 release의 모든 쓰기 줄이 그 경로를 담는지, 그리고 [group 객체](#group-객체)의 `folders`가 같은 집합인지 확인한다. "사용자 확인 후"라고 표시된 행은 그 줄의 질문에 사용자가 답한 뒤에만 쓴다.
+스튜디오가 기본으로 쓰는 프로젝트 경로다. 각 행은 그 경로를 쓰는 release 파일과 줄을 적는다. 고정된 release(pinned release)에서 `release/patches/`를 적용한 뒤 측정했다(checklist T5). test `test/group-folders.test.mjs`는 build된 release의 모든 쓰기 줄이 그 경로를 담는지, 그리고 [group 객체](#group-객체)의 `folders`가 같은 집합인지 확인한다. "사용자 확인 후"라고 표시된 행은 그 줄의 질문에 사용자가 답한 뒤에만 쓴다.
 
 | Folder | Writer | Path in the writer line | Condition |
 | --- | --- | --- | --- |
 | `.game-studios/` | `.claude/skills/setup-engine/references/5.5-project-yaml.md:451` | `.game-studios/project.yaml` | 사용자 확인 후 |
 | `design/` | `.claude/skills/brainstorm/SKILL.md:92` | `design/` | `design/game-brief.md`, 폴더는 필요할 때 만든다 |
-| `production/` | `.claude/agents/economy-designer.md:43` | `production/` | `production/session-state/active.md` |
+| `production/` | `.claude/agents/economy-designer.md:42` | `production/` | `production/session-state/active.md` |
 | `docs/` | `.claude/skills/tech-debt/SKILL.md:74` | `docs/` | 사용자 확인 후 |
 | `prototypes/` | `.claude/skills/vertical-slice/SKILL.md:285` | `prototypes/` | `prototypes/index.md` |
 | `tests/` | `.claude/skills/test-setup/references/5-smoke-seed.md:8` | `tests/` | `tests/smoke/critical-paths.md` |

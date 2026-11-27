@@ -1,0 +1,48 @@
+diff --git a/.claude/docs/rules-reference.md b/.claude/docs/rules-reference.md
+index 38dfb63..a9291cd 100644
+--- a/.claude/docs/rules-reference.md
++++ b/.claude/docs/rules-reference.md
+@@ -51,7 +51,7 @@ each rule's own globs list the case variants (`{AI,Ai,ai}`).
+ | `prototype-code.md` | `prototypes/**` | One-shot browser games (values in `config.js`, seeded randomness, plays offline) and throwaway engine or paper prototypes (relaxed standards, README, hypothesis documented) |
+ | `shader-code.md` | `assets/shaders/**`, `**/*.gdshader` · `Assets/**/*.{shader,hlsl,cginc,compute,shadergraph}` · `Shaders/**`, `**/*.{usf,ush}` | Naming conventions, performance targets, cross-platform rules |
+ | `scene-files.md` | `**/*.tscn`, `**/*.tres` · `**/*.unity`, `**/*.prefab`, `Assets/**/*.asset` · — | Hand-edit limits for editor-written scene and asset files; Unreal `.uasset`/`.umap` are binary, and `settings.json` denies edits to them |
+-| `agent-memory.md` | `.claude/agent-memory/**` | The one place an agent may write unasked — and why a temporary absence must never be recorded as a durable fact |
++| `agent-memory.md` | `.game-studios/memory/**` | The one place an agent may write unasked — and why a temporary absence must never be recorded as a durable fact |
+ | `skill-authoring.md` | `.claude/skills/**`, `.claude/agents/**` | A check must be able to report that it did not run — the five obligations for verdicts, defaults, skips, sourcing and derived coverage |
+ 
+ Each engine-facing rule loads on all three engines:
+diff --git a/.claude/rules/agent-memory.md b/.claude/rules/agent-memory.md
+index 4543a8c..7d16711 100644
+--- a/.claude/rules/agent-memory.md
++++ b/.claude/rules/agent-memory.md
+@@ -1,6 +1,6 @@
+ ---
+ paths:
+-  - ".claude/agent-memory/**"
++  - ".game-studios/memory/**"
+ ---
+ 
+ # Agent Memory Rules
+@@ -15,7 +15,8 @@ are named in `CLAUDE.md`:
+   new file under `production/`, `docs/` or `tests/`, only at a path the skill's
+   prompt names (never one you chose), and only inside a phase the user approved.
+ 
+-`.claude/agent-memory/` is gitignored, per-agent, and never ships. Its exemption
++`.game-studios/memory/<agent>/` is the notes folder of one soul, kept in the
++project's `.game-studios/` folder, where the person sees it. Its exemption
+ exists because the memory is the agent's own working notes about how to do its
+ job, not a project artifact.
+ 
+diff --git a/.claude/scripts/write-guard.sh b/.claude/scripts/write-guard.sh
+index 9d70692..86f6edc 100644
+--- a/.claude/scripts/write-guard.sh
++++ b/.claude/scripts/write-guard.sh
+@@ -373,7 +373,7 @@ rule_agent() {
+   case "$1" in
+     # Agent memory and session-state appends need no approval
+     # (.claude/rules/agent-memory.md); they are not the subagent exception.
+-    .claude/agent-memory/*|production/session-state/active.md) return 0 ;;
++    .game-studios/memory/*|production/session-state/active.md) return 0 ;;
+   esac
+   case "$1" in
+     production/*|docs/*|tests/*) ;;

@@ -116,19 +116,19 @@ The object that `group()` of `maker/game-studios.js` returns. The build copies `
   ],
   "variables": {"GAME_STUDIOS_PLUGIN": "{plugin}"},
   "folders": [".game-studios/", "design/", "production/", "docs/", "prototypes/", "tests/", "assets/", "evidence/", "src/", "Assets/", "Source/"],
-  "rules": ["Run the studio scripts and read the studio documents from $GAME_STUDIOS_PLUGIN; never copy the studio files into the project.", "Keep the project configuration in .game-studios/project.yaml and the technical preferences in .game-studios/technical-preferences.md, both in the .game-studios/ folder of the project."]
+  "rules": ["Run the studio scripts and read the studio documents from $GAME_STUDIOS_PLUGIN; never copy the studio files into the project.", "Keep the project configuration in .game-studios/project.yaml and the technical preferences in .game-studios/technical-preferences.md, both in the .game-studios/ folder of the project.", "Read .game-studios/technical-preferences.md, and the engine reference file that its Engine Reference line names, before writing code for the project.", "Keep each soul's notes under .game-studios/memory/<agent>/, where <agent> is the soul's name."]
 }
 ```
 
 ## Project folders
 
-The studio writes these project paths by default. Each row names the release file and line that writes the path, measured from the pinned release (checklist T5). The test `test/group-folders.test.mjs` checks that every line of the built release contains its path and that the `folders` of the [group object](#group-object) are the same set. A row marked "after confirmation" writes only after the user answers the question on that line.
+The studio writes these project paths by default. Each row names the release file and line that writes the path, measured from the pinned release with its `release/patches/` applied (checklist T5). The test `test/group-folders.test.mjs` checks that every line of the built release contains its path and that the `folders` of the [group object](#group-object) are the same set. A row marked "after confirmation" writes only after the user answers the question on that line.
 
 | Folder | Writer | Path in the writer line | Condition |
 | --- | --- | --- | --- |
 | `.game-studios/` | `.claude/skills/setup-engine/references/5.5-project-yaml.md:451` | `.game-studios/project.yaml` | after confirmation |
 | `design/` | `.claude/skills/brainstorm/SKILL.md:92` | `design/` | `design/game-brief.md`, folders created as needed |
-| `production/` | `.claude/agents/economy-designer.md:43` | `production/` | `production/session-state/active.md` |
+| `production/` | `.claude/agents/economy-designer.md:42` | `production/` | `production/session-state/active.md` |
 | `docs/` | `.claude/skills/tech-debt/SKILL.md:74` | `docs/` | after confirmation |
 | `prototypes/` | `.claude/skills/vertical-slice/SKILL.md:285` | `prototypes/` | `prototypes/index.md` |
 | `tests/` | `.claude/skills/test-setup/references/5-smoke-seed.md:8` | `tests/` | `tests/smoke/critical-paths.md` |

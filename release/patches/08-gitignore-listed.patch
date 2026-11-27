@@ -1,0 +1,100 @@
+diff --git a/.claude/engines/web/README.md b/.claude/engines/web/README.md
+index a5443ae..262ca40 100644
+--- a/.claude/engines/web/README.md
++++ b/.claude/engines/web/README.md
+@@ -23,7 +23,7 @@ otherwise run them as its own tests.
+ | `vite.config.ts` | `base: './'`, no public folder, and `--mode single` for the single-file build |
+ | `tsconfig.json` | Strict TypeScript over `src/`, `allowJs`; `tsc --noEmit` is the type check |
+ | `playwright.config.ts` | `tests/integration/`, the browser that `PAGE_SHOT_BROWSER` names or, in a session, `page-shot.sh --which` prints, software WebGL |
+-| `.gitignore` | Build output and test reports; a project that has a `.gitignore` keeps it: the missing lines are listed, and added on a yes (`--gitignore`) |
++| `.gitignore` | Build output and test reports; a project that has a `.gitignore` keeps it: the missing lines are listed for the person to add, and the scaffold never writes it |
+ 
+ ## Starters
+ 
+diff --git a/.claude/scripts/web-scaffold.sh b/.claude/scripts/web-scaffold.sh
+index 2623097..585e537 100644
+--- a/.claude/scripts/web-scaffold.sh
++++ b/.claude/scripts/web-scaffold.sh
+@@ -8,16 +8,13 @@
+ # what to tell the person, is the skill's call.
+ #
+ # Usage: bash .claude/scripts/web-scaffold.sh [--dry-run | --list] [--root DIR]
+-#          [--title TEXT] [--gitignore] [--starter NAME]
++#          [--title TEXT] [--starter NAME]
+ #   --dry-run     print what would be created (WOULD_CREATE), write nothing
+ #   --list        print the project-relative paths the scaffold creates, one per
+ #                 line and nothing else, whatever already exists
+ #   --root DIR    the project; defaults to the repo this script is in
+ #   --title TEXT  the game's name, for index.html's <title> (the title screen
+ #                 shows it); default: the project folder's name
+-#   --gitignore   when the project already has a .gitignore, add the scaffold's
+-#                 lines it lacks at its end, under one header line; without it
+-#                 they are only listed (gitignore ... missing)
+ #   --starter NAME  none (the default: plain Canvas 2D), three, phaser or pixi.
+ #                 A starter is .claude/engines/web/starters/NAME/: its package.json,
+ #                 package-lock.json and src/main.ts are copied instead of the
+@@ -37,7 +34,7 @@
+ #   starter   <name>  <its library at the pinned version, or ->
+ #   refused   package.json  <why>              then nothing else (exit 3)
+ #   CREATED <path> | WOULD_CREATE <path> | EXISTS <path> | FAILED <path> <reason>
+-#   gitignore <line> <missing|added>          a scaffold .gitignore line the
++#   gitignore <line> missing                  a scaffold .gitignore line the
+ #                                             project's own .gitignore lacks
+ #   created (or would_create) <n>, exists <n> (and failed <n> when above 0)
+ #   NEEDS     <id> <what>                       what is still to do: node, npm_install
+@@ -56,14 +53,13 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
+ SRC="$HERE/../engines/web/scaffold"
+ usage() { echo "web-scaffold: $1 (try --help)" >&2; exit 2; }
+ 
+-MODE=write; ROOT_ARG=""; TITLE=""; TITLE_SET=0; GITIGNORE=0; STARTER=none
++MODE=write; ROOT_ARG=""; TITLE=""; TITLE_SET=0; STARTER=none
+ while [ $# -gt 0 ]; do
+   case "$1" in
+     --dry-run) [ "$MODE" != list ] || usage "--list and --dry-run cannot be combined"; MODE=dry-run; shift ;;
+     --list) [ "$MODE" != dry-run ] || usage "--list and --dry-run cannot be combined"; MODE=list; shift ;;
+     --root) [ $# -ge 2 ] || usage "--root needs a value"; ROOT_ARG="$2"; shift 2 ;;
+     --title) [ $# -ge 2 ] || usage "--title needs a value"; TITLE="$2"; TITLE_SET=1; shift 2 ;;
+-    --gitignore) GITIGNORE=1; shift ;;
+     --starter) [ $# -ge 2 ] || usage "--starter needs a value"; STARTER="$2"; shift 2 ;;
+     -h|--help) sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+     *) usage "unknown argument: $1" ;;
+@@ -156,19 +152,14 @@ done <<EOF
+ $(list_paths)
+ EOF
+ 
+-# A project's own .gitignore stays; the scaffold's lines it lacks are listed, or added.
++# A project's own .gitignore stays and is never written; the scaffold's lines it lacks are listed for the person to add.
+ if [ -f .gitignore ] && [ -f "$SRC/.gitignore" ]; then
+   _miss=$(tr -d '\r' < "$SRC/.gitignore" | while IFS= read -r l; do
+     [ -n "$l" ] || continue
+     tr -d '\r' < .gitignore | grep -qxF "$l" || printf '%s\n' "$l"
+   done)
+   if [ -n "$_miss" ]; then
+-    if [ "$GITIGNORE" = 1 ] && [ "$MODE" = write ]; then
+-      { [ -z "$(tail -c 1 .gitignore)" ] || echo; echo; echo '# === Web: Vite, Vitest and Playwright output ==='; printf '%s\n' "$_miss"; } >> .gitignore
+-      printf '%s\n' "$_miss" | while IFS= read -r l; do printf 'gitignore\t%s\tadded\n' "$l"; done
+-    else
+-      printf '%s\n' "$_miss" | while IFS= read -r l; do printf 'gitignore\t%s\tmissing\n' "$l"; done
+-    fi
++    printf '%s\n' "$_miss" | while IFS= read -r l; do printf 'gitignore\t%s\tmissing\n' "$l"; done
+   fi
+ fi
+ 
+diff --git a/.claude/skills/setup-engine/references/web.md b/.claude/skills/setup-engine/references/web.md
+index 52e8184..eee102b 100644
+--- a/.claude/skills/setup-engine/references/web.md
++++ b/.claude/skills/setup-engine/references/web.md
+@@ -218,9 +218,10 @@ differs. Do not edit `VERSION.md`: its
+    W2 (its `starter` row names the library and version). Each
+    `WOULD_CREATE` row is a file; each `gitignore … missing` row is a line the
+    project's `.gitignore` lacks (build output, test reports).
+-2. Ask: "May I create these files and add the missing lines to `.gitignore`?"
+-   On a yes, run it again without `--dry-run`, with `--gitignore` and the same
+-   `--starter`. It never overwrites a file. A `refused` row is W1's case.
++2. Ask: "May I create these files?" On a yes, run it again without `--dry-run`,
++   with the same `--starter`. It never overwrites a file. A `refused` row is W1's
++   case. The `gitignore … missing` lines are never written by the group: list them
++   to the person, who adds them to `.gitignore`.
+ 3. Show `npm ci` and ask before running it: it installs exactly what
+    `package-lock.json` pins (about 90 packages from the npm registry, more with a
+    starter's library), runs their

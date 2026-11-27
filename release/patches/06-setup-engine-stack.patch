@@ -1,0 +1,151 @@
+diff --git a/.claude/skills/setup-engine/SKILL.md b/.claude/skills/setup-engine/SKILL.md
+index 47cbb3f..652f408 100644
+--- a/.claude/skills/setup-engine/SKILL.md
++++ b/.claude/skills/setup-engine/SKILL.md
+@@ -53,7 +53,7 @@ Modes:
+ 
+ **Read `references/3-version.md` now and follow it** — this phase's steps are in that file, not here. Read it again if the conversation was compacted or resumed during this phase.
+ 
+-## 4. Update CLAUDE.md Technology Stack
++## 4. Update the Technology Stack
+ 
+ **Read `references/4-claude-md-stack.md` now and follow it** — this phase's steps are in that file, not here. Read it again if the conversation was compacted or resumed during this phase.
+ 
+@@ -132,9 +132,9 @@ If invoked as `/setup-engine refresh`:
+   mirror). If the two ever diverge, `project.yaml` is authoritative.
+ - Ask before overwriting reference docs (they hold checked notes); append or update
+ - If reference docs already exist for a different engine, ask before replacing
+-- Always show the user what you're about to change before making CLAUDE.md edits
++- Always show the user what you're about to change before making edits to `.claude/docs/technical-preferences.md`
+ - If a web search returns ambiguous results, show the user and let them decide
+-- When the user chose **GDScript**: copy the GDScript CLAUDE.md template from **A1** in `references/godot-language-config.md` exactly. Do not add "C++ via GDExtension" to the Language field. GDScript projects may use GDExtension, but it is not a primary project language. The `godot-gdextension-specialist` in the routing table is available for when native extensions are needed — it does not make C++ a project language.
++- When the user chose **GDScript**: copy the GDScript Technology Stack template from **A1** in `references/godot-language-config.md` exactly. Do not add "C++ via GDExtension" to the Language field. GDScript projects may use GDExtension, but it is not a primary project language. The `godot-gdextension-specialist` in the routing table is available for when native extensions are needed — it does not make C++ a project language.
+ 
+ ---
+ 
+diff --git a/.claude/skills/setup-engine/references/12-output-summary.md b/.claude/skills/setup-engine/references/12-output-summary.md
+index 2275cae..866c8dd 100644
+--- a/.claude/skills/setup-engine/references/12-output-summary.md
++++ b/.claude/skills/setup-engine/references/12-output-summary.md
+@@ -14,7 +14,6 @@ Engine:          [name] [version]
+ Language:        [GDScript | C# | GDScript + C# | C# | C++ + Blueprint | Blueprint + C++ | TypeScript]
+ Knowledge Risk:  [LOW/MEDIUM/HIGH]
+ Reference Docs:  [created/skipped]
+-CLAUDE.md:       [updated]
+ Tech Prefs:      [created/updated]
+ project.yaml:    [created/updated]
+ Agent Config:    [verified]
+diff --git a/.claude/skills/setup-engine/references/4-claude-md-stack.md b/.claude/skills/setup-engine/references/4-claude-md-stack.md
+index c972fd5..6794366 100644
+--- a/.claude/skills/setup-engine/references/4-claude-md-stack.md
++++ b/.claude/skills/setup-engine/references/4-claude-md-stack.md
+@@ -1,9 +1,9 @@
+-# /setup-engine — Section 4: Update CLAUDE.md Technology Stack
++# /setup-engine — Section 4: Update the Technology Stack
+ 
+ > Part of `/setup-engine`. `SKILL.md` names when to read this file; the settings it
+ > resolved and the rules under its later headings still apply here.
+ 
+-## 4. Update CLAUDE.md Technology Stack
++## 4. Update the Technology Stack
+ 
+ ### Language Selection (Godot only)
+ 
+@@ -17,7 +17,7 @@ If Godot was chosen, ask the user which language to use **before** showing the p
+ >
+ > Which will this project primarily use?"
+ 
+-Record the choice. It determines the CLAUDE.md template, naming conventions, specialist routing, and which agent writes code files throughout the project.
++Record the choice. It determines the Technology Stack template, naming conventions, specialist routing, and which agent writes code files throughout the project.
+ 
+ ### Primary Language (Unreal)
+ 
+@@ -28,8 +28,8 @@ preference. The answer sets `engine.language` (`"C++"` or `"Blueprint"`).
+ 
+ ---
+ 
+-Read `CLAUDE.md` and show the user the proposed Technology Stack changes.
+-Ask: "May I write these engine settings to `CLAUDE.md`?"
++Read `.claude/docs/technical-preferences.md` if it exists, and show the user the proposed Technology Stack.
++Ask: "May I write these engine settings to `.claude/docs/technical-preferences.md`?"
+ 
+ Wait for confirmation before making any edits.
+ 
+@@ -57,22 +57,8 @@ Update the Technology Stack section, replacing the `[CHOOSE]` placeholders with
+ The Language line follows the primary-language answer above: the first form for
+ `[A]` (`engine.language: "C++"`), the second for `[B]` (`"Blueprint"`).
+ 
+-### Engine reference import
+-
+-In the same CLAUDE.md write, set the **Engine Version Reference** import to the
+-chosen engine. Find the `ENGINE-REFERENCE-IMPORT` comment. With an
+-`@docs/engine-reference/<engine>/VERSION.md` line under it, Edit that line to point
+-at the configured engine; a line already pointing there is left as it is. With
+-none (the template ships with no import until an engine is set), insert the line
+-on its own right after the comment's closing `-->`:
+-- Godot → `@docs/engine-reference/godot/VERSION.md`
+-- Unity → `@docs/engine-reference/unity/VERSION.md`
+-- Unreal → `@docs/engine-reference/unreal/VERSION.md`
+-- Web → `@docs/engine-reference/web/VERSION.md`
+-
+-This keeps a Unity or Unreal project from loading the Godot reference in every
+-session, and a project with no engine from loading any. It is idempotent —
+-re-running `/setup-engine` for a different engine rewrites the same line. (The target `docs/engine-reference/<engine>/`
+-directory is created in Section 7, Populate Engine Reference Docs, if it does not yet exist.)
++### Engine reference line
++
++In the same write, set the `- **Engine Reference**:` line of the Technology Stack in `.claude/docs/technical-preferences.md` to the chosen engine's version file: Godot → `docs/engine-reference/godot/VERSION.md`, Unity → `docs/engine-reference/unity/VERSION.md`, Unreal → `docs/engine-reference/unreal/VERSION.md`, Web → `docs/engine-reference/web/VERSION.md`. A re-run for a different engine rewrites the same line. The souls read the file that this line names, so a Unity or Unreal project does not load the Godot reference, and a project with no engine loads none. (The target `docs/engine-reference/<engine>/` directory is created in Section 7, Populate Engine Reference Docs, if it does not yet exist.)
+ 
+ ---
+diff --git a/.claude/skills/setup-engine/references/5-technical-preferences.md b/.claude/skills/setup-engine/references/5-technical-preferences.md
+index d0ffe8e..c27c7c1 100644
+--- a/.claude/skills/setup-engine/references/5-technical-preferences.md
++++ b/.claude/skills/setup-engine/references/5-technical-preferences.md
+@@ -14,7 +14,7 @@
+ - Engine Specialists Routing
+ - Collaborative Step
+ 
+-After updating CLAUDE.md, create or update `.claude/docs/technical-preferences.md` with
++After writing the Technology Stack, create or update `.claude/docs/technical-preferences.md` with
+ engine-appropriate defaults. Read the existing template first, then fill in:
+ 
+ **Web:** the values are in `references/web.md` (W3).
+diff --git a/.claude/skills/setup-engine/references/8-verify.md b/.claude/skills/setup-engine/references/8-verify.md
+index dfc3483..3e6b814 100644
+--- a/.claude/skills/setup-engine/references/8-verify.md
++++ b/.claude/skills/setup-engine/references/8-verify.md
+@@ -3,16 +3,16 @@
+ > Part of `/setup-engine`. `SKILL.md` names when to read this file; the settings it
+ > resolved and the rules under its later headings still apply here.
+ 
+-## 8. Verify the CLAUDE.md Import
++## 8. Verify the Engine Reference Line
+ 
+-**This import was already written in Section 4 — do not edit it again and do not
+-ask again.** Section 4 sets it as part of the same CLAUDE.md write, anchored to
+-the `ENGINE-REFERENCE-IMPORT` marker. This step only confirms the result.
++**This line was already written in Section 4 — do not edit it again and do not
++ask again.** Section 4 sets it as part of the same technical preferences write,
++under the Technology Stack. This step only confirms the result.
+ 
+-Read `CLAUDE.md` and confirm the line under the marker reads:
++Read `.claude/docs/technical-preferences.md` and confirm the Engine Reference line reads:
+ 
+ ```markdown
+-@docs/engine-reference/<engine>/VERSION.md
++- **Engine Reference**: docs/engine-reference/<engine>/VERSION.md
+ ```
+ 
+ with `<engine>` the engine just configured. If there is no such line, or it still
+@@ -21,9 +21,8 @@ the line here.
+ 
+ > **Why this is a check and not a second write.** Repeating the edit here with
+ > its own approval prompt would ask the user twice for one change, and the second
+-> ask would be for work already done. Locate the line by its marker, never by the
+-> `## Engine Version Reference` heading — the marker exists precisely so the line
+-> can still be found when the heading moves or is reworded.
++> ask would be for work already done. Locate the line by its label, `- **Engine Reference**:`, never by a
++> heading, so the line is still found when its section is reworded.
+ 
+ ---
+ 

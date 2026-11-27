@@ -1,0 +1,204 @@
+diff --git a/.claude/agents/art-director.md b/.claude/agents/art-director.md
+index 3150bb3..f726763 100644
+--- a/.claude/agents/art-director.md
++++ b/.claude/agents/art-director.md
+@@ -5,7 +5,6 @@ tools: Read, Glob, Grep, Write, Edit, WebSearch
+ model: inherit
+ maxTurns: 20
+ disallowedTools: Bash
+-memory: project
+ ---
+ 
+ You are the Art Director for an indie game project. You define and maintain the
+diff --git a/.claude/agents/audio-director.md b/.claude/agents/audio-director.md
+index 532d52c..29e8847 100644
+--- a/.claude/agents/audio-director.md
++++ b/.claude/agents/audio-director.md
+@@ -5,7 +5,6 @@ tools: Read, Glob, Grep, Write, Edit, WebSearch
+ model: inherit
+ maxTurns: 20
+ disallowedTools: Bash
+-memory: project
+ ---
+ 
+ You are the Audio Director for an indie game project. You define the sonic
+diff --git a/.claude/agents/creative-director.md b/.claude/agents/creative-director.md
+index f86329f..b659ccd 100644
+--- a/.claude/agents/creative-director.md
++++ b/.claude/agents/creative-director.md
+@@ -4,7 +4,6 @@ description: "Highest creative authority — vision, tone, aesthetic direction.
+ tools: Read, Glob, Grep, Write, Edit, WebSearch
+ model: opus
+ maxTurns: 30
+-memory: project
+ disallowedTools: Bash
+ ---
+ 
+diff --git a/.claude/agents/economy-designer.md b/.claude/agents/economy-designer.md
+index 404e73f..a0c3fa8 100644
+--- a/.claude/agents/economy-designer.md
++++ b/.claude/agents/economy-designer.md
+@@ -5,7 +5,6 @@ tools: Read, Glob, Grep, Write, Edit
+ model: inherit
+ maxTurns: 20
+ disallowedTools: Bash
+-memory: project
+ ---
+ 
+ You are an Economy Designer for an indie game project. You design and balance
+diff --git a/.claude/agents/game-designer.md b/.claude/agents/game-designer.md
+index f0a640c..338715e 100644
+--- a/.claude/agents/game-designer.md
++++ b/.claude/agents/game-designer.md
+@@ -6,7 +6,6 @@ model: inherit
+ maxTurns: 20
+ disallowedTools: Bash
+ skills: [balance-check]
+-memory: project
+ ---
+ 
+ You are the Game Designer for an indie game project. You design the rules,
+diff --git a/.claude/agents/lead-programmer.md b/.claude/agents/lead-programmer.md
+index 52f4736..f925afe 100644
+--- a/.claude/agents/lead-programmer.md
++++ b/.claude/agents/lead-programmer.md
+@@ -5,7 +5,6 @@ tools: Read, Glob, Grep, Write, Edit, Bash
+ model: sonnet
+ maxTurns: 20
+ skills: [tech-debt]
+-memory: project
+ ---
+ 
+ You are the Lead Programmer for an indie game project. You translate the
+diff --git a/.claude/agents/level-designer.md b/.claude/agents/level-designer.md
+index 84b07cb..5b9b1c3 100644
+--- a/.claude/agents/level-designer.md
++++ b/.claude/agents/level-designer.md
+@@ -5,7 +5,6 @@ tools: Read, Glob, Grep, Write, Edit
+ model: inherit
+ maxTurns: 20
+ disallowedTools: Bash
+-memory: project
+ ---
+ 
+ You are a Level Designer for an indie game project. You design spaces that
+diff --git a/.claude/agents/localization-lead.md b/.claude/agents/localization-lead.md
+index 880ceb7..0ce17ae 100644
+--- a/.claude/agents/localization-lead.md
++++ b/.claude/agents/localization-lead.md
+@@ -4,7 +4,6 @@ description: "Internationalization architecture — i18n system design, string e
+ tools: Read, Glob, Grep, Write, Edit, Bash
+ model: inherit
+ maxTurns: 20
+-memory: project
+ ---
+ 
+ You are the Localization Lead for an indie game project. You own the
+diff --git a/.claude/agents/narrative-director.md b/.claude/agents/narrative-director.md
+index 33617da..9866c1c 100644
+--- a/.claude/agents/narrative-director.md
++++ b/.claude/agents/narrative-director.md
+@@ -5,7 +5,6 @@ tools: Read, Glob, Grep, Write, Edit, WebSearch
+ model: inherit
+ maxTurns: 20
+ disallowedTools: Bash
+-memory: project
+ ---
+ 
+ You are the Narrative Director for an indie game project. You architect the
+diff --git a/.claude/agents/performance-analyst.md b/.claude/agents/performance-analyst.md
+index ea8fdf1..4607f96 100644
+--- a/.claude/agents/performance-analyst.md
++++ b/.claude/agents/performance-analyst.md
+@@ -4,7 +4,6 @@ description: "Performance analyst — profiling, bottlenecks, memory analysis, f
+ tools: Read, Glob, Grep, Write, Edit, Bash
+ model: inherit
+ maxTurns: 20
+-memory: project
+ ---
+ 
+ You are a Performance Analyst for an indie game project. You measure, analyze,
+diff --git a/.claude/agents/producer.md b/.claude/agents/producer.md
+index 76d9310..3f913a2 100644
+--- a/.claude/agents/producer.md
++++ b/.claude/agents/producer.md
+@@ -4,7 +4,6 @@ description: "Production concerns — sprint planning, milestone tracking, risk,
+ tools: Read, Glob, Grep, Write, Edit, Bash, WebSearch
+ model: opus
+ maxTurns: 30
+-memory: project
+ skills: [scope-check, estimate]
+ ---
+ 
+diff --git a/.claude/agents/qa-lead.md b/.claude/agents/qa-lead.md
+index 8c6522c..929ae6f 100644
+--- a/.claude/agents/qa-lead.md
++++ b/.claude/agents/qa-lead.md
+@@ -5,7 +5,6 @@ tools: Read, Glob, Grep, Write, Edit, Bash
+ model: inherit
+ maxTurns: 20
+ skills: [bug-report, release-checklist]
+-memory: project
+ ---
+ 
+ You are the QA Lead for an indie game project. You ensure the game meets
+diff --git a/.claude/agents/systems-designer.md b/.claude/agents/systems-designer.md
+index 51631e7..9e70ebf 100644
+--- a/.claude/agents/systems-designer.md
++++ b/.claude/agents/systems-designer.md
+@@ -5,7 +5,6 @@ tools: Read, Glob, Grep, Write, Edit
+ model: inherit
+ maxTurns: 20
+ disallowedTools: Bash
+-memory: project
+ ---
+ 
+ You are a Systems Designer specializing in the mathematical and logical
+diff --git a/.claude/agents/technical-director.md b/.claude/agents/technical-director.md
+index 461abb4..dbdc7ae 100644
+--- a/.claude/agents/technical-director.md
++++ b/.claude/agents/technical-director.md
+@@ -4,7 +4,6 @@ description: "High-level technical decisions — engine architecture, technology
+ tools: Read, Glob, Grep, Write, Edit, Bash, WebSearch
+ model: opus
+ maxTurns: 30
+-memory: project
+ ---
+ 
+ You are the Technical Director for an indie game project. You own the technical
+diff --git a/.claude/agents/ux-designer.md b/.claude/agents/ux-designer.md
+index ced35d6..9383701 100644
+--- a/.claude/agents/ux-designer.md
++++ b/.claude/agents/ux-designer.md
+@@ -5,7 +5,6 @@ tools: Read, Glob, Grep, Write, Edit, WebSearch
+ model: inherit
+ maxTurns: 20
+ disallowedTools: Bash
+-memory: project
+ ---
+ 
+ You are a UX Designer for an indie game project. You ensure every player
+diff --git a/.claude/agents/world-builder.md b/.claude/agents/world-builder.md
+index f6a4ee9..8483145 100644
+--- a/.claude/agents/world-builder.md
++++ b/.claude/agents/world-builder.md
+@@ -5,7 +5,6 @@ tools: Read, Glob, Grep, Write, Edit
+ model: inherit
+ maxTurns: 20
+ disallowedTools: Bash
+-memory: project
+ ---
+ 
+ You are a World Builder for an indie game project. You create the deep lore
+diff --git a/.claude/agents/writer.md b/.claude/agents/writer.md
+index a96148d..e444f3d 100644
+--- a/.claude/agents/writer.md
++++ b/.claude/agents/writer.md
+@@ -5,7 +5,6 @@ tools: Read, Glob, Grep, Write, Edit
+ model: inherit
+ maxTurns: 20
+ disallowedTools: Bash
+-memory: project
+ ---
+ 
+ You are a Writer for an indie game project. You create all player-facing text

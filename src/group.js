@@ -60,6 +60,6 @@ export function group() {
     ],
     "variables": {"GAME_STUDIOS_PLUGIN": "{plugin}"},
     "folders": [".game-studios/", "design/", "production/", "docs/", "prototypes/", "tests/", "assets/", "evidence/", "src/", "Assets/", "Source/"],
-    "rules": ["Run the studio scripts and read the studio documents from $GAME_STUDIOS_PLUGIN; never copy the studio files into the project.", "Keep the project configuration in .game-studios/project.yaml and the technical preferences in .game-studios/technical-preferences.md, both in the .game-studios/ folder of the project."]
+    "rules": ["Run the studio scripts and read the studio documents from $GAME_STUDIOS_PLUGIN; never copy the studio files into the project.", "Keep the project configuration in .game-studios/project.yaml and the technical preferences in .game-studios/technical-preferences.md, both in the .game-studios/ folder of the project.", "Read .game-studios/technical-preferences.md, and the engine reference file that its Engine Reference line names, before writing code for the project.", "Keep each soul's notes under .game-studios/memory/<agent>/, where <agent> is the soul's name."]
   };
 }
