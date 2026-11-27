@@ -1,5 +1,5 @@
 # game-studios plugin repository: the install, test, check and pack targets (docs/features.md).
-.PHONY: install test build check pack check-push check-init install-hooks
+.PHONY: install test build check pack check-push check-init check-session install-hooks
 
 # install acquires the locked dependencies; test, check and pack consume them without installing.
 install:
@@ -35,6 +35,11 @@ check-push:
 # hook (scripts/check-init.mjs, docs/features.md T9); it needs no token and makes no request that completes.
 check-init: build
 	node scripts/check-init.mjs
+
+# check-session runs one live director session of the built maker folder in disposable folders, with the token of the keychain
+# item soksak-soul-check passed only in the session environment, and judges its transcript (scripts/check-session.mjs, docs/features.md T10).
+check-session: build
+	node scripts/check-session.mjs
 
 # Sets this repository to use .githooks, which checks commit messages and records at commit time.
 install-hooks:

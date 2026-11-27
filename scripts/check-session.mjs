@@ -1,0 +1,143 @@
+#!/usr/bin/env node
+// Runs one live director session of the built maker folder plugin/ with a model request, and judges its transcript (docs/features.md
+// T10). The token of the keychain item soksak-soul-check is read for the account of the person and passed only in the environment of
+// the disposable session as CLAUDE_CODE_OAUTH_TOKEN; it is never printed or written. The session runs in a disposable HOME, a
+// disposable CLAUDE_CONFIG_DIR and an empty project. The check never reads the home folder or the configuration folder of the person.
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+export const SERVICE = "soksak-soul-check";
+const ERR_SECITEM_NOT_FOUND = 44; // the exit status of `security find-generic-password` when the item is missing
+export const REQUEST = "Start a small 2D platformer in Godot: write the game brief.";
+
+/** The token of the keychain item of service for account. A missing item throws the command that stores it. */
+export function readToken(service, account) {
+  const run = spawnSync("security", ["find-generic-password", "-s", service, "-a", account, "-w"], { encoding: "utf8" });
+  if (run.error) throw new Error(`security did not start: ${run.error.message}`);
+  if (run.status === ERR_SECITEM_NOT_FOUND) {
+    throw new Error(
+      `keychain item ${service} for account ${account} is missing. Run \`claude setup-token\` in a terminal, then store the printed token with ` +
+      `\`security add-generic-password -a "${account}" -s ${service} -w\` and paste the token at the prompt.`,
+    );
+  }
+  // stderr is not printed: a failure of security must not echo any part of the keychain request.
+  if (run.status !== 0) throw new Error(`security could not read keychain item ${service}: exit status ${run.status}`);
+  const token = run.stdout.replace(/\r?\n$/, "");
+  if (!token) throw new Error(`keychain item ${service} for account ${account} is empty`);
+  return token;
+}
+
+// digest returns the relative path and the content hash of every file under folder; a missing folder digests to "absent".
+function digest(folder) {
+  if (!existsSync(folder)) return "absent";
+  const files = [];
+  const walk = (dir) => {
+    for (const name of readdirSync(dir).sort()) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else files.push(`${relative(folder, path)} ${createHash("sha256").update(readFileSync(path)).digest("hex")}`);
+    }
+  };
+  walk(folder);
+  return files.join("\n");
+}
+
+// inFolders reports whether a project-relative path lies in one of the folders of the group object: an entry that ends with "/"
+// names a folder, and any other entry names one file.
+export function inFolders(file, folders) {
+  return folders.some((entry) => (entry.endsWith("/") ? file.startsWith(entry) : file === entry));
+}
+
+/**
+ * The problems of one live session: the exit status, the hook responses, a studio script of GAME_STUDIOS_PLUGIN, the files that the
+ * session wrote into the project, and the maker folder. events are the parsed stream-json lines; folders are the project folders
+ * of the group object.
+ */
+export function judgeSession({ status, events, projectRoot, folders, makerChanged }) {
+  const problems = [];
+  if (status !== 0) problems.push(`claude exited with status ${status}`);
+  for (const response of events.filter((event) => event.subtype === "hook_response")) {
+    if (response.outcome !== "success" || response.exit_code !== 0) {
+      problems.push(`a ${response.hook_event} hook ended with ${response.outcome}, exit status ${response.exit_code}`);
+    }
+  }
+  const ran = events.filter((event) => event.subtype === "hook_response" && event.hook_event !== "SessionStart" && event.outcome === "success");
+  if (ran.length === 0) problems.push("no hook other than SessionStart ran");
+  const calls = events.filter((event) => event.type === "assistant").flatMap((event) => event.message.content.filter((part) => part.type === "tool_use"));
+  const scripts = calls.filter((call) => call.name === "Bash" && String(call.input.command).includes("$GAME_STUDIOS_PLUGIN/.claude/scripts/"));
+  if (scripts.length === 0) problems.push("the session ran no studio script of $GAME_STUDIOS_PLUGIN");
+  const writes = calls.filter((call) => call.name === "Write" || call.name === "Edit").map((call) => relative(projectRoot, call.input.file_path));
+  for (const file of writes) {
+    if (!inFolders(file, folders)) problems.push(`the session wrote ${file}, outside the project folders`);
+  }
+  if (makerChanged) problems.push("the maker folder changed");
+  return problems;
+}
+
+async function runCheck() {
+  const maker = join(fileURLToPath(new URL(".", import.meta.url)), "..", "plugin");
+  if (!existsSync(join(maker, ".claude", "agents", "game-studios", "director.md"))) throw new Error("the maker folder is not built: run make build");
+  const user = process.env.USER;
+  if (!user) throw new Error("USER is not set, so the keychain account is unknown");
+  const { group } = await import(pathToFileURL(join(maker, "..", "maker", "game-studios.js")).href);
+  const folders = group().folders;
+
+  const token = readToken(SERVICE, user);
+  const makerBefore = digest(maker);
+  const sandbox = mkdtempSync(join(tmpdir(), "game-studios-session-"));
+  try {
+    const home = join(sandbox, "home");
+    const config = join(sandbox, "config");
+    const project = join(sandbox, "project");
+    for (const folder of [home, config, project]) mkdirSync(folder, { recursive: true });
+
+    const run = spawnSync("claude", [
+      "-p", REQUEST, "--agent", "director",
+      "--output-format", "stream-json", "--verbose", "--max-turns", "40",
+      "--plugin-dir", maker, "--add-dir", maker,
+    ], {
+      cwd: project,
+      env: { PATH: process.env.PATH, HOME: home, CLAUDE_CONFIG_DIR: config, CLAUDE_CODE_OAUTH_TOKEN: token, GAME_STUDIOS_PLUGIN: maker },
+      encoding: "utf8",
+      timeout: 900000,
+      maxBuffer: 256 * 1024 * 1024,
+    });
+    if (run.error) throw new Error(`claude did not start: ${run.error.message}`);
+    // The token never reaches the output of this check: any copy of it in the session output is replaced before it is read.
+    const output = run.stdout.split(token).join("[masked]");
+    // The masked transcript is kept in the temporary folder, so a failed judgement can be read after the sandbox is removed.
+    const transcript = join(tmpdir(), `game-studios-check-session-${process.pid}-${Date.now()}.jsonl`);
+    writeFileSync(transcript, output);
+    process.stdout.write(`transcript: ${transcript}\n`);
+    const events = output.split("\n").filter(Boolean).map((line) => JSON.parse(line));
+    const result = events.find((event) => event.type === "result") ?? {};
+    const problems = judgeSession({ status: run.status, events, projectRoot: project, folders, makerChanged: digest(maker) !== makerBefore });
+
+    const calls = events.filter((event) => event.type === "assistant").flatMap((event) => event.message.content.filter((part) => part.type === "tool_use"));
+    process.stdout.write(`cost: ${result.total_cost_usd ?? "unknown"} USD, turns: ${result.num_turns ?? "unknown"}, API time: ${result.duration_api_ms ?? "unknown"} ms\n`);
+    process.stdout.write(`skill calls: ${calls.filter((c) => c.name === "Skill").map((c) => c.input.skill).join(" > ") || "none"}\n`);
+    process.stdout.write(`studio scripts: ${calls.filter((c) => c.name === "Bash" && String(c.input.command).includes("$GAME_STUDIOS_PLUGIN/.claude/scripts/")).map((c) => c.input.command.slice(0, 160)).join(" | ") || "none"}\n`);
+    process.stdout.write(`godot commands: ${calls.filter((c) => c.name === "Bash" && /\bgodot\b/.test(String(c.input.command))).map((c) => c.input.command.slice(0, 200)).join(" | ") || "none"}\n`);
+    process.stdout.write(`files written: ${calls.filter((c) => c.name === "Write" || c.name === "Edit").map((c) => relative(project, c.input.file_path)).join(", ") || "none"}\n`);
+    process.stdout.write(`permission denials: ${(result.permission_denials ?? []).map((d) => `${d.tool_name}`).join(", ") || "none"}\n`);
+    if (problems.length > 0) {
+      process.stderr.write(`check-session: ${problems.join("; ")}\n`);
+      process.exitCode = 1;
+      return;
+    }
+    process.stdout.write("check-session passed\n");
+  } finally {
+    rmSync(sandbox, { recursive: true, force: true });
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  runCheck().catch((error) => {
+    process.stderr.write(`check-session: ${error.message}\n`);
+    process.exitCode = 1;
+  });
+}

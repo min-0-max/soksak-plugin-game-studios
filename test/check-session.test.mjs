@@ -1,0 +1,81 @@
+// Checks the judgement of the live director session (scripts/check-session.mjs, docs/features.md T10): the session runs a studio
+// script of GAME_STUDIOS_PLUGIN, writes only into the project folders of docs/group.md#project-folders, runs a registered hook other
+// than SessionStart, and changes no file of the maker folder. The live run itself is `make check-session`; these tests use fixtures.
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { judgeSession, readToken } from "../scripts/check-session.mjs";
+
+test("the session check refuses a missing keychain item and names the command that stores the token", () => {
+  const service = `soksak-game-studios-missing-${randomUUID()}`;
+  assert.throws(() => readToken(service, "tester"), (error) => {
+    assert.match(error.message, new RegExp(`keychain item ${service} for account tester is missing`));
+    assert.match(error.message, /claude setup-token/);
+    return true;
+  });
+});
+
+test("the session check never reads the home folder of the person", () => {
+  const source = readFileSync(new URL("../scripts/check-session.mjs", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /homedir\(/, "the check names the home folder of the person");
+  assert.doesNotMatch(source, /process\.env\.HOME/, "the check reads the home variable of the person");
+});
+
+// A session that passes: one studio script ran, the brief was written under design/, and a PreToolUse hook ran and succeeded.
+const passing = () => ({
+  status: 0,
+  events: [
+    { type: "system", subtype: "hook_started", hook_event: "SessionStart" },
+    { type: "system", subtype: "hook_response", hook_event: "SessionStart", outcome: "success", exit_code: 0 },
+    { type: "system", subtype: "hook_started", hook_event: "PreToolUse" },
+    { type: "system", subtype: "hook_response", hook_event: "PreToolUse", outcome: "success", exit_code: 0 },
+    {
+      type: "assistant",
+      message: { content: [
+        { type: "tool_use", name: "Bash", input: { command: 'bash "$GAME_STUDIOS_PLUGIN/.claude/scripts/project-state.sh" --root .' } },
+        { type: "tool_use", name: "Write", input: { file_path: "/work/project/design/game-brief.md" } },
+      ] },
+    },
+  ],
+  projectRoot: "/work/project",
+  folders: ["design/", "production/", "docs/", "project.yaml"],
+  makerChanged: false,
+});
+
+test("a session that runs a studio script, writes under design/ and runs a PreToolUse hook passes", () => {
+  assert.deepEqual(judgeSession(passing()), []);
+});
+
+test("a session that runs no studio script is refused", () => {
+  const input = passing();
+  input.events[4].message.content = [{ type: "tool_use", name: "Write", input: { file_path: "/work/project/design/game-brief.md" } }];
+  assert.ok(judgeSession(input).some((problem) => problem.includes("studio script")));
+});
+
+test("a session that writes outside the project folders is refused and names the file", () => {
+  const input = passing();
+  input.events[4].message.content.push({ type: "tool_use", name: "Write", input: { file_path: "/work/project/notes.txt" } });
+  const problem = judgeSession(input).find((text) => text.includes("notes.txt"));
+  assert.ok(problem, "no problem names notes.txt");
+});
+
+test("a session without a registered hook other than SessionStart is refused", () => {
+  const input = passing();
+  input.events = input.events.slice(0, 2);
+  assert.ok(judgeSession(input).some((problem) => problem.includes("hook other than SessionStart")));
+});
+
+test("a failed hook response is named", () => {
+  const input = passing();
+  input.events[3] = { type: "system", subtype: "hook_response", hook_event: "PreToolUse", outcome: "error", exit_code: 2 };
+  assert.ok(judgeSession(input).some((problem) => problem.includes("PreToolUse") && problem.includes("error")));
+});
+
+test("a changed maker folder is refused", () => {
+  assert.ok(judgeSession({ ...passing(), makerChanged: true }).some((problem) => problem.includes("maker folder changed")));
+});
+
+test("a non-zero exit of claude is refused", () => {
+  assert.ok(judgeSession({ ...passing(), status: 1 }).some((problem) => problem.includes("exited with status 1")));
+});

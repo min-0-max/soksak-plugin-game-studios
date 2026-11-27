@@ -14,3 +14,4 @@
 - Lists the writes of the registered hooks into the project folders, measured in the built hooks, and tests the table against them (T4-1).
 - Adds tests that check the manifest with validateManifest and the release tarball of pnpm pack with validateReleaseFiles (T8).
 - Adds `make check-init`, which runs an isolated session of the maker folder with no model request and checks its init event, the SessionStart hooks, the group variable in the hook process and the unchanged folders (T9).
+- Adds `make check-session`, which runs one live director session with a model request in disposable folders and judges its transcript (T10, in progress).

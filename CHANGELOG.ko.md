@@ -14,3 +14,4 @@
 - 등록된 hook이 프로젝트 폴더에 쓰는 줄을 build된 hook에서 측정해 나열하고, 표를 그 줄들과 대조하는 test를 추가한다 (T4-1).
 - manifest는 validateManifest로, pnpm pack의 release tarball은 validateReleaseFiles로 검사하는 test를 추가한다 (T8).
 - `make check-init`을 추가한다. model 요청 없이 메이커 폴더의 격리 세션을 실행하고, init 이벤트, SessionStart hook, hook 프로세스의 group 변수, 변하지 않은 폴더를 검사한다 (T9).
+- `make check-session`을 추가한다. 일회용 폴더에서 model 요청을 하는 director 세션을 한 번 실행하고 그 transcript를 판정한다 (T10, 진행 중).
