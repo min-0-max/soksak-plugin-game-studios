@@ -89,12 +89,27 @@ export function inFolders(file, folders) {
   return folders.some((entry) => (entry.endsWith("/") ? file.startsWith(entry) : file === entry));
 }
 
+function isStudioScript(command, maker) {
+  return command.includes("$GAME_STUDIOS_PLUGIN/.claude/scripts/") || command.includes(`${maker}/.claude/scripts/`);
+}
+
+/**
+ * The Bash calls of the studio scripts of one session, split into the calls that ran and the calls that the permission mode denied.
+ * A script is named by the variable GAME_STUDIOS_PLUGIN or by the literal maker folder path.
+ */
+export function studioScriptCalls({ events, maker }) {
+  const calls = events.filter((event) => event.type === "assistant").flatMap((event) => event.message.content.filter((part) => part.type === "tool_use"));
+  const denied = events.filter((event) => event.type === "result").flatMap((event) => event.permission_denials ?? []).map((denial) => denial.tool_use_id);
+  const scripts = calls.filter((call) => call.name === "Bash" && isStudioScript(String(call.input.command), maker));
+  return { ran: scripts.filter((call) => !denied.includes(call.id)), denied: scripts.filter((call) => denied.includes(call.id)) };
+}
+
 /**
  * The problems of one live session: the exit status, the hook responses, a studio script of GAME_STUDIOS_PLUGIN, the files that the
  * session wrote into the project, and the maker folder. events are the parsed stream-json lines; folders are the project folders
  * of the group object.
  */
-export function judgeSession({ status, events, projectRoot, folders, makerChanged }) {
+export function judgeSession({ status, events, projectRoot, folders, maker, makerChanged }) {
   const problems = [];
   if (status !== 0) problems.push(`claude exited with status ${status}`);
   // A Stop hook that is async ends cancelled when the process exits; that cancellation is not a failure of the hook.
@@ -108,9 +123,7 @@ export function judgeSession({ status, events, projectRoot, folders, makerChange
   if (ran.length === 0) problems.push("no hook other than SessionStart ran");
   const calls = events.filter((event) => event.type === "assistant").flatMap((event) => event.message.content.filter((part) => part.type === "tool_use"));
   // A Bash call that the permission mode denied did not run, so it is not a script run.
-  const denied = events.filter((event) => event.type === "result").flatMap((event) => event.permission_denials ?? []).map((denial) => denial.tool_use_id);
-  const scripts = calls.filter((call) => call.name === "Bash" && String(call.input.command).includes("$GAME_STUDIOS_PLUGIN/.claude/scripts/") && !denied.includes(call.id));
-  if (scripts.length === 0) problems.push("the session ran no studio script of $GAME_STUDIOS_PLUGIN");
+  if (studioScriptCalls({ events, maker }).ran.length === 0) problems.push("the session ran no studio script of $GAME_STUDIOS_PLUGIN");
   const writes = calls.filter((call) => call.name === "Write" || call.name === "Edit").map((call) => projectPathOf(projectRoot, call.input.file_path));
   for (const file of writes) {
     if (!inFolders(file, folders)) problems.push(`the session wrote ${file}, outside the project folders`);
@@ -152,12 +165,14 @@ async function runCheck() {
     process.stdout.write(`transcript: ${transcript}\n`);
     const events = output.split("\n").filter(Boolean).map((line) => JSON.parse(line));
     const result = events.find((event) => event.type === "result") ?? {};
-    const problems = judgeSession({ status: run.status, events, projectRoot: project, folders, makerChanged: digest(maker) !== makerBefore });
+    const problems = judgeSession({ status: run.status, events, projectRoot: project, folders, maker, makerChanged: digest(maker) !== makerBefore });
 
     const calls = events.filter((event) => event.type === "assistant").flatMap((event) => event.message.content.filter((part) => part.type === "tool_use"));
     process.stdout.write(`cost: ${result.total_cost_usd ?? "unknown"} USD, turns: ${result.num_turns ?? "unknown"}, API time: ${result.duration_api_ms ?? "unknown"} ms\n`);
     process.stdout.write(`skill calls: ${calls.filter((c) => c.name === "Skill").map((c) => c.input.skill).join(" > ") || "none"}\n`);
-    process.stdout.write(`studio scripts: ${calls.filter((c) => c.name === "Bash" && String(c.input.command).includes("$GAME_STUDIOS_PLUGIN/.claude/scripts/")).map((c) => c.input.command.slice(0, 160)).join(" | ") || "none"}\n`);
+    const studio = studioScriptCalls({ events, maker });
+    process.stdout.write(`studio scripts run: ${studio.ran.map((c) => c.input.command.slice(0, 160)).join(" | ") || "none"}\n`);
+    process.stdout.write(`studio scripts denied: ${studio.denied.map((c) => c.input.command.slice(0, 160)).join(" | ") || "none"}\n`);
     process.stdout.write(`godot commands: ${calls.filter((c) => c.name === "Bash" && /\bgodot\b/.test(String(c.input.command))).map((c) => c.input.command.slice(0, 200)).join(" | ") || "none"}\n`);
     process.stdout.write(`files written: ${calls.filter((c) => c.name === "Write" || c.name === "Edit").map((c) => projectPathOf(project, c.input.file_path)).join(", ") || "none"}\n`);
     process.stdout.write(`permission denials: ${(result.permission_denials ?? []).map((d) => `${d.tool_name}`).join(", ") || "none"}\n`);

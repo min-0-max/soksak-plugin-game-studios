@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { judgeSession, readToken, sessionArgs } from "../scripts/check-session.mjs";
+import { judgeSession, readToken, sessionArgs, studioScriptCalls } from "../scripts/check-session.mjs";
 
 test("the session check refuses a missing keychain item and names the command that stores the token", () => {
   const service = `soksak-game-studios-missing-${randomUUID()}`;
@@ -43,6 +43,7 @@ const passing = () => ({
   ],
   projectRoot: "/work/project",
   folders: ["design/", "production/", "docs/", "project.yaml"],
+  maker: "/work/plugin",
   makerChanged: false,
 });
 
@@ -112,6 +113,27 @@ test("a Bash call of a studio script that the permission mode denied is not a sc
   const input = passing();
   input.events[5] = { type: "result", permission_denials: [{ tool_name: "Bash", tool_use_id: "t1" }] };
   assert.ok(judgeSession(input).some((problem) => problem.includes("studio script")));
+});
+
+test("a studio script run by the literal maker path counts as a script run", () => {
+  const input = passing();
+  input.events[4].message.content[0].input.command = "bash /work/plugin/.claude/scripts/project-state.sh; ls project.yaml design 2>&1 | head";
+  assert.deepEqual(judgeSession(input), []);
+});
+
+test("a Bash call of a script outside the maker folder is not a studio script run", () => {
+  const input = passing();
+  input.events[4].message.content[0].input.command = "bash /work/other/.claude/scripts/project-state.sh";
+  assert.ok(judgeSession(input).some((problem) => problem.includes("studio script")));
+});
+
+test("the studio script calls are split into the calls that ran and the denied calls", () => {
+  const input = passing();
+  input.events[4].message.content.push({ type: "tool_use", id: "t2", name: "Bash", input: { command: "bash /work/plugin/.claude/scripts/project-state.sh" } });
+  input.events[5] = { type: "result", permission_denials: [{ tool_name: "Bash", tool_use_id: "t1" }] };
+  const { ran, denied } = studioScriptCalls({ events: input.events, maker: "/work/plugin" });
+  assert.deepEqual(ran.map((call) => call.id), ["t2"]);
+  assert.deepEqual(denied.map((call) => call.id), ["t1"]);
 });
 
 test("a cancelled Stop hook at the exit of the process is not a failed hook", () => {
