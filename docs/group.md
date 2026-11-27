@@ -140,6 +140,20 @@ The studio writes these project paths by default. Each row names the release fil
 
 The code root and the test root depend on the engine: the engine table `.claude/engines/engines.tsv` declares them per `engine.name`, so the studio writes its source under the code root of the chosen engine only. The release folders `tools/`, `studio-tests/` and `reports/` have no measured writer in the default flow and are not listed.
 
+## Hook writes
+
+The registered hooks of `plugin/hooks/hooks.json` write only into the project folder `production/` (checklist T4-1). Each row names a hook file, the lines of that file that write, and the path that the line writes relative to the project; the test `test/hook-writes.test.mjs` checks the table against the built hooks and the [project folders](#project-folders). The writes go to `production/session-logs/`, which the studio creates with `mkdir -p`. The library `yaml-helper.sh` has one more write, `log_decision`, which only the team skills call; no registered hook calls it.
+
+| Hook | Lines | Target | Files |
+| --- | --- | --- | --- |
+| `log-agent.sh` | 85, 90 | `production/session-logs/` | `agent-audit.log` |
+| `log-agent-stop.sh` | 85, 87 | `production/session-logs/` | `agent-audit.log` |
+| `pre-compact.sh` | 50, 52 | `production/session-logs/` | `compaction-log.txt` |
+| `session-stop.sh` | 52, 86, 87, 110, 111, 170 | `production/session-logs/` | `session-log.md`, `.active-state.hash`, `.session-end.hash`, `session-cost.md` |
+| `validate-commit.sh` | 485, 735 | temporary file | the design scan file: the first of `mktemp`, `$TMPDIR/ccgs-commit-$$` or the git directory that opens for writing; outside the project folders |
+
+The `folders` of the group object cover every project target of the table through `production/`. The one temporary row is the only write outside the project folders: `validate-commit.sh` writes a scratch file for its design scan to the system temporary folder or to the git directory of the repository, never to a project folder, so `folders` does not list it.
+
 ## Settings of the release
 
 The release `.claude/settings.json` also holds a status line and a list of permitted commands. A group of the agents plugin has no member for either. Checklist T7 measures what a session loses without them and records an agents item when the group needs a declared form.

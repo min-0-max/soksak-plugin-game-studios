@@ -11,3 +11,4 @@
 - `plugin/hooks/hooks.json`을 추가한다: release settings의 hook이며, 각 명령은 `${CLAUDE_PLUGIN_ROOT}`를 가리킨다 (T4).
 - 스튜디오가 쓰는 프로젝트 폴더를 측정해 나열한다. 각 폴더는 그 경로를 쓰는 release 줄과 함께 고정된 release에서 측정한다 (T5).
 - release `CLAUDE.md`의 import를 풀어 director soul을 쓰고, release의 agent 파일을 group의 soul과 대조한 뒤 `src/group.js`에서 group 모듈을 만든다 (T6).
+- 등록된 hook이 프로젝트 폴더에 쓰는 줄을 build된 hook에서 측정해 나열하고, 표를 그 줄들과 대조하는 test를 추가한다 (T4-1).

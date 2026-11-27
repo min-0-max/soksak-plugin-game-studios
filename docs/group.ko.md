@@ -140,6 +140,20 @@ build는 `plugin/.claude/agents/game-studios/director.md`를 frontmatter `name: 
 
 code root와 test root는 engine에 따라 다르다. engine table `.claude/engines/engines.tsv`가 `engine.name`마다 이를 선언하므로, 스튜디오는 선택된 engine의 code root 아래에만 소스를 쓴다. release의 `tools/`, `studio-tests/`, `reports/`는 기본 흐름에 측정된 writer가 없어 목록에 없다.
 
+## Hook 쓰기
+
+`plugin/hooks/hooks.json`에 등록된 hook은 프로젝트 폴더 `production/`에만 쓴다(checklist T4-1). 각 행은 hook 파일, 쓰는 줄, 그 줄이 프로젝트 기준으로 쓰는 경로를 적는다. test `test/hook-writes.test.mjs`가 이 표를 build된 hook 및 [프로젝트 폴더](#프로젝트-폴더)와 대조한다. 쓰기는 `production/session-logs/`로 가며, 스튜디오는 `mkdir -p`로 그 폴더를 만든다. 라이브러리 `yaml-helper.sh`에는 쓰기가 하나 더 있는 `log_decision`이 있는데, 이를 호출하는 것은 team skill뿐이고 등록된 hook은 호출하지 않는다.
+
+| Hook | Lines | Target | Files |
+| --- | --- | --- | --- |
+| `log-agent.sh` | 85, 90 | `production/session-logs/` | `agent-audit.log` |
+| `log-agent-stop.sh` | 85, 87 | `production/session-logs/` | `agent-audit.log` |
+| `pre-compact.sh` | 50, 52 | `production/session-logs/` | `compaction-log.txt` |
+| `session-stop.sh` | 52, 86, 87, 110, 111, 170 | `production/session-logs/` | `session-log.md`, `.active-state.hash`, `.session-end.hash`, `session-cost.md` |
+| `validate-commit.sh` | 485, 735 | temporary file | 설계 검사 파일: 여는 데 성공하는 첫 `mktemp`, `$TMPDIR/ccgs-commit-$$`, git 디렉터리 중 하나이며 프로젝트 폴더 밖이다 |
+
+group 객체의 `folders`는 `production/`을 통해 표의 프로젝트 대상을 모두 덮는다. 임시 행은 프로젝트 폴더 밖에 쓰는 유일한 행이다. `validate-commit.sh`는 설계 검사용 임시 파일을 시스템 임시 폴더 또는 저장소의 git 디렉터리에 쓰며 프로젝트 폴더에는 쓰지 않으므로, `folders`는 이를 나열하지 않는다.
+
 ## release의 설정
 
 release `.claude/settings.json`에는 status line과 허용 명령 목록도 있다. agents plugin의 group에는 둘 다 담을 멤버가 없다. checklist T7이 이것 없이 세션이 무엇을 잃는지 측정하고, group에 선언 형식이 필요하면 agents 항목을 기록한다.
