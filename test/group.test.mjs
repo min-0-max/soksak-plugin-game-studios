@@ -31,3 +31,20 @@ test("the director holds the release CLAUDE.md with its imports resolved", () =>
   assert.equal(director.split("\n").some((line) => line.startsWith("@")), false, "an import line is left in director.md");
   assert.ok(director.includes("# Directory Structure"), "the directory-structure import is not resolved");
 });
+
+// The rules of the group object are a list of text, as the group schema of the agents plugin (docs/spec/makers.md#listing) states;
+// the agents listing refuses a group whose rules are another form.
+test("group() holds rules as a list of text", async () => {
+  const { group } = await import(pathToFileURL(join(ROOT, "maker", "game-studios.js")).href);
+  const { rules } = group();
+  assert.ok(Array.isArray(rules), `rules is not a list: ${JSON.stringify(rules)}`);
+  assert.ok(rules.every((rule) => typeof rule === "string"), "rules holds an entry that is not text");
+});
+
+// Each agent names its CLI, which the group schema of the agents plugin requires (docs/spec/makers.md#listing); the listing refuses an
+// agent without one. The group runs on claude only (clis).
+test("every agent of group() names claude as its cli", async () => {
+  const { group } = await import(pathToFileURL(join(ROOT, "maker", "game-studios.js")).href);
+  const missing = group().agents.filter((agent) => agent.cli !== "claude").map((agent) => agent.name);
+  assert.deepEqual(missing, [], `agents without cli claude: ${missing.join(", ")}`);
+});

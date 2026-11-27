@@ -4,6 +4,8 @@
 
 ## 0.0.1
 
+
+- The group object has `rules` as a list of text and names `claude` as the `cli` of each agent, as the group schema of the agents plugin requires (T12-1).
 - Applies the patches of `release/patches/` to the pinned release before the build reads it. The web Playwright config and the CI template name the browser of `PAGE_SHOT_BROWSER` and no longer name a `.claude/` folder of the project (T13-1).
 - Adds the repository: the manifest, the pin of the Claude Code Game Studios release, the design of the group and the checklist (T1).
 - Adds the release build: it checks the sha256 pin, then copies the listed folders of the release `.claude/` and `LICENSE` into `plugin/` (T2).
