@@ -1,0 +1,13 @@
+diff --git a/.claude/engines/web/README.md b/.claude/engines/web/README.md
+index 196b67c..a5443ae 100644
+--- a/.claude/engines/web/README.md
++++ b/.claude/engines/web/README.md
+@@ -22,7 +22,7 @@ otherwise run them as its own tests.
+ | `package-lock.json` | The exact tree Claude Code Game Studios tested, for every platform; `npm ci` installs it |
+ | `vite.config.ts` | `base: './'`, no public folder, and `--mode single` for the single-file build |
+ | `tsconfig.json` | Strict TypeScript over `src/`, `allowJs`; `tsc --noEmit` is the type check |
+-| `playwright.config.ts` | `tests/integration/`, the browser `page-shot.sh --which` prints, software WebGL |
++| `playwright.config.ts` | `tests/integration/`, the browser that `PAGE_SHOT_BROWSER` names or, in a session, `page-shot.sh --which` prints, software WebGL |
+ | `.gitignore` | Build output and test reports; a project that has a `.gitignore` keeps it: the missing lines are listed, and added on a yes (`--gitignore`) |
+ 
+ ## Starters

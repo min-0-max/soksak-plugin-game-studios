@@ -20,6 +20,8 @@ import { fileURLToPath } from "node:url";
 import { classifyText, makerFolders, readRules, rewriteText, ruleLabel } from "./paths.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+// The patches of the release: release/patches/*.patch, applied in name order to the extracted release before anything is read from it.
+const PATCH_DIR = join(ROOT, "release", "patches");
 // The folders of the release .claude/ that the maker folder carries: the maker rules of scripts/paths.json, in their order.
 export const CLAUDE_FOLDERS = makerFolders(readRules());
 
@@ -154,7 +156,7 @@ function directorText(source, config, releaseFile) {
 // sha256 is refused with the file, the pinned value and the found value; a release file that lacks LICENSE, CLAUDE.md or one of
 // CLAUDE_FOLDERS is refused by name; a reference that no rule classifies is refused with its file, line and path. verifyCounts
 // checks the count of each rule against the release; only the pinned release has the counts of paths.json, so the entry point sets it.
-export function buildRelease({ releaseFile, sha256, out, config = readRules(), verifyCounts = false, groupFile = GROUP_FILE }) {
+export function buildRelease({ releaseFile, sha256, out, config = readRules(), verifyCounts = false, groupFile = GROUP_FILE, patchDir = PATCH_DIR }) {
   const digest = createHash("sha256").update(readFileSync(releaseFile)).digest("hex");
   if (digest !== sha256) throw new Error(`release file sha256 ${digest} does not match the pinned ${sha256}: ${releaseFile}`);
 
@@ -171,6 +173,7 @@ export function buildRelease({ releaseFile, sha256, out, config = readRules(), v
       if (!existsSync(path) || !statSync(path).isDirectory()) throw new Error(`release file holds no .claude/${folder} folder: ${releaseFile}`);
     }
 
+    applyPatches(source, patchDir);
     const hooks = hooksOf(source, releaseFile);
     const { references, errors, counts } = scanReferences(source, config);
     if (errors.length > 0) throw new Error(`${errors.join("\n")}\nrelease file: ${releaseFile}`);
@@ -211,6 +214,22 @@ export function buildRelease({ releaseFile, sha256, out, config = readRules(), v
     writeFileSync(join(out, "maker", "game-studios.js"), group);
   } finally {
     rmSync(work, { recursive: true, force: true });
+  }
+}
+
+// applyPatches applies each patch of patchDir to the extracted release. Each patch is checked with git apply --check before it is applied,
+// so a patch that does not apply refuses the build and names the patch; a patch that applies after an earlier one sees the earlier change.
+function applyPatches(source, patchDir) {
+  if (!existsSync(patchDir)) return;
+  const patches = readdirSync(patchDir).filter((name) => name.endsWith(".patch")).sort();
+  for (const name of patches) {
+    const patch = join(patchDir, name);
+    try {
+      execFileSync("git", ["apply", "--check", patch], { cwd: source, stdio: ["ignore", "pipe", "pipe"] });
+      execFileSync("git", ["apply", patch], { cwd: source, stdio: ["ignore", "pipe", "pipe"] });
+    } catch (error) {
+      throw new Error(`${patch}: the patch does not apply to the pinned release: ${String(error.stderr ?? error.message).trim()}`);
+    }
   }
 }
 

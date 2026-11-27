@@ -14,6 +14,8 @@ The release build `scripts/build-release.mjs` (`make build`) reads the pin of `r
 - `plugin/LICENSE`, the license of the release.
 - `maker/game-studios.js`, the group module: the source `src/group.js` with the data of the souls, one file with no import.
 
+Before any of these is read, the build applies each patch of `release/patches/*.patch` to the extracted release, in name order, with `git apply --check` and then `git apply`. A patch that does not apply refuses the build and its error names the patch. The four patches correct release text that names a `.claude/` folder of the project: the web Playwright config and the CI template name the browser that `PAGE_SHOT_BROWSER` gives, and in a session with `GAME_STUDIOS_PLUGIN` set, the config uses the browser that `page-shot.sh --which` of the plugin prints. A scaffolded project therefore holds no `.claude/` folder.
+
 No file of the maker folder is written into a project.
 
 ## Project-relative paths

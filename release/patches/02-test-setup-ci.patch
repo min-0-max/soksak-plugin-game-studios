@@ -1,0 +1,31 @@
+diff --git a/.claude/skills/test-setup/references/4-ci.md b/.claude/skills/test-setup/references/4-ci.md
+index 1868afc..2ba0d75 100644
+--- a/.claude/skills/test-setup/references/4-ci.md
++++ b/.claude/skills/test-setup/references/4-ci.md
+@@ -212,9 +212,11 @@ jobs:
+       - name: Install
+         run: npm ci
+ 
+-      # Playwright launches the runner's Chrome, the browser
+-      # .claude/scripts/page-shot.sh finds, so no browser is downloaded.
++      # Playwright launches the runner's Chrome, which PAGE_SHOT_BROWSER names,
++      # so no browser is downloaded.
+       - name: Run Tests
++        env:
++          PAGE_SHOT_BROWSER: /usr/bin/google-chrome
+         run: npm test
+ 
+       - name: Upload Test Results
+@@ -227,9 +229,9 @@ jobs:
+ ```
+ 
+ `npm test` exits non-zero when either half fails, so the job fails with it.
+-GitHub's `ubuntu-latest` image has Google Chrome on the `PATH`, which is what
+-`page-shot.sh --which` finds there; `.claude/` must be in the repository, as it
+-is in every Claude Code Game Studios project. `test-results/` holds Playwright's traces and
++GitHub's `ubuntu-latest` image has Google Chrome. The job sets `PAGE_SHOT_BROWSER`
++to its path, `/usr/bin/google-chrome` on that image, which the first run of the job
++confirms; Playwright then uses that browser, and no browser is downloaded. `test-results/` holds Playwright's traces and
+ screenshots of a failing test, and is empty when every test passed.
+ 
+ ---

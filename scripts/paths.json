@@ -4,13 +4,12 @@
   "rules": [
     {"file": ".claude/settings.json", "kind": "project", "count": 45, "reason": "The project's Claude Code settings. The release file is not copied; the hook registration is derived from its hooks (checklist T4), so its references name project paths."},
     {"file": ".claude/statusline.sh", "kind": "project", "count": 8, "reason": "The status line that the project settings name. The release file is not copied (checklist T7 measures what that loses), so its references name the project's own paths."},
-    {"file": ".claude/engines/web/scaffold/playwright.config.ts", "kind": "project", "count": 2, "reason": "Copied into the project by web-scaffold.sh, so this reference is kept. It names a script relative to the project, which the plugin model does not place in the project. Decision: checklist T13."},
     {"folder": "docs/technical-preferences.md", "kind": "project", "count": 78, "reason": "Written into the project by /setup-engine (.claude/skills/setup-engine/references/5-technical-preferences.md:17) and read from the project root by yaml-helper.sh (.claude/hooks/yaml-helper.sh:1533 and :2020)."},
     {"folder": "agent-memory", "kind": "project", "count": 6, "reason": "The per-agent memory folder of the project. The rule file states that it is gitignored and never ships (.claude/rules/agent-memory.md)."},
     {"folder": "statusline.sh", "kind": "project", "count": 1, "reason": "The status line file of the project, named in the list of hook and status line paths of the compatibility scanner (.claude/scripts/compat-inventory.sh:28)."},
     {"folder": "production", "kind": "project", "count": 15, "reason": "The session state of the project root. The hooks write production/ at the project root; the .claude/production references are comments that reject that path (.claude/hooks/session-start.sh:14-16)."},
     {"folder": ".claude", "kind": "project", "count": 15, "reason": "A nested .claude/.claude/ path that the hook root resolution rejects, named in comments only (.claude/hooks/session-start.sh:15)."},
-    {"folder": "", "kind": "project", "count": 57, "reason": "A bare .claude/ in prose, which names the project's own .claude folder."},
+    {"folder": "", "kind": "project", "count": 56, "reason": "A bare .claude/ in prose, which names the project's own .claude folder."},
     {"folder": "settings.json", "kind": "project", "count": 8, "reason": "The project's settings file, named in documentation and scripts."},
     {"folder": "settings.local.json", "kind": "project", "count": 8, "reason": "The project's personal settings file, named in documentation and skills."},
     {"folder": "settings*.json", "kind": "project", "count": 1, "reason": "A glob of the project's settings files, named by the compatibility scanner (.claude/scripts/compat-inventory.sh:58)."},
@@ -29,7 +28,7 @@
     {"folder": "skills", "kind": "maker", "count": 51, "reason": "The release folder .claude/skills/, copied into plugin/ and read or run by the souls."},
     {"folder": "rules", "kind": "maker", "count": 33, "reason": "The release folder .claude/rules/, copied into plugin/ and read by the souls."},
     {"folder": "docs", "kind": "maker", "count": 411, "reason": "The release folder .claude/docs/, copied into plugin/ and read by the souls."},
-    {"folder": "scripts", "kind": "maker", "count": 378, "reason": "The release folder .claude/scripts/, copied into plugin/ and run by the souls."},
+    {"folder": "scripts", "kind": "maker", "count": 376, "reason": "The release folder .claude/scripts/, copied into plugin/ and run by the souls."},
     {"folder": "engines", "kind": "maker", "count": 22, "reason": "The release folder .claude/engines/, copied into plugin/ and read by the souls."},
     {"folder": "genres", "kind": "maker", "count": 7, "reason": "The release folder .claude/genres/, copied into plugin/ and read by the souls."},
     {"folder": "hooks", "kind": "maker", "count": 51, "reason": "The release folder .claude/hooks/, copied into plugin/ and run by Claude Code hooks."}

@@ -1,0 +1,29 @@
+diff --git a/.claude/scripts/test-scaffold.sh b/.claude/scripts/test-scaffold.sh
+index 0494c97..b652fc5 100644
+--- a/.claude/scripts/test-scaffold.sh
++++ b/.claude/scripts/test-scaffold.sh
+@@ -596,8 +596,8 @@ npm run smoke         # build:single, then the @boot test
+ 
+ Playwright opens `dist-single/index.html` from disk (`npm run build:single`
+ makes it), so no server and no port are needed. It launches the browser
+-`.claude/scripts/page-shot.sh --which` prints, the one every check uses. With
+-none, install one, once: `npx playwright install chromium-headless-shell`.
++that `PAGE_SHOT_BROWSER` names, or, in a session, the one `.claude/scripts/page-shot.sh --which`
++prints; with neither, install one, once: `npx playwright install chromium-headless-shell`.
+ Each half exits 0 when every test passed and non-zero when one failed. A half
+ with no test file fails too: Vitest prints `No test files found` and Playwright
+ `No tests found`; neither is a pass.
+@@ -654,9 +654,11 @@ jobs:
+       - name: Install
+         run: npm ci
+ 
+-      # Playwright launches the runner's Chrome, the browser
+-      # .claude/scripts/page-shot.sh finds, so no browser is downloaded.
++      # Playwright launches the runner's Chrome, which PAGE_SHOT_BROWSER names,
++      # so no browser is downloaded.
+       - name: Run Tests
++        env:
++          PAGE_SHOT_BROWSER: /usr/bin/google-chrome
+         run: npm test
+ 
+       - name: Upload Test Results

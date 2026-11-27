@@ -14,6 +14,8 @@ release build `scripts/build-release.mjs`(`make build`)는 `release/upstream.jso
 - `plugin/LICENSE`: release의 라이선스.
 - `maker/game-studios.js`: group module. 원천 `src/group.js`와 혼의 데이터를 담은 import 없는 한 파일이다.
 
+위 파일을 읽기 전에 빌드는 추출한 release에 `release/patches/*.patch`의 각 patch를 이름 순서로 `git apply --check`, 다음에 `git apply`로 적용한다. 적용되지 않는 patch는 빌드를 거부하고, 오류가 그 patch의 이름을 밝힌다. 네 patch는 프로젝트의 `.claude/` 폴더를 가리키는 release 문구를 바로잡는다. web Playwright config와 CI 문구는 `PAGE_SHOT_BROWSER`가 주는 browser를 가리키고, `GAME_STUDIOS_PLUGIN`이 설정된 세션에서는 config가 플러그인의 `page-shot.sh --which`가 출력하는 browser를 쓴다. 따라서 scaffold된 프로젝트는 `.claude/` 폴더를 갖지 않는다.
+
 메이커 폴더의 파일은 프로젝트에 쓰지 않는다.
 
 ## 프로젝트 기준 경로

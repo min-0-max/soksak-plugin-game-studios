@@ -1,0 +1,25 @@
+diff --git a/.claude/engines/web/scaffold/playwright.config.ts b/.claude/engines/web/scaffold/playwright.config.ts
+index e410969..cc3150b 100644
+--- a/.claude/engines/web/scaffold/playwright.config.ts
++++ b/.claude/engines/web/scaffold/playwright.config.ts
+@@ -5,13 +5,14 @@ import { spawnSync } from 'node:child_process';
+ import { existsSync } from 'node:fs';
+ import { join } from 'node:path';
+ 
+-// The browser every check uses is the one .claude/scripts/page-shot.sh finds:
+-// PAGE_SHOT_BROWSER, then Chrome, Edge or Chromium, then a headless shell.
+-// Without the script, PAGE_SHOT_BROWSER as it is; with neither, Playwright's
+-// own browser (npx playwright install chromium-headless-shell).
++// The browser of the checks: PAGE_SHOT_BROWSER when it is set (the continuous-integration job sets it); otherwise, in a session
++// where GAME_STUDIOS_PLUGIN names the plugin, the browser that the plugin's page-shot.sh --which prints, so the session runs the
++// browser the test runner reports; otherwise Playwright's own browser (npx playwright install chromium-headless-shell).
+ function checkBrowser(): string | undefined {
+-  const script = '.claude/scripts/page-shot.sh';
+-  if (!existsSync(script)) return process.env.PAGE_SHOT_BROWSER || undefined;
++  if (process.env.PAGE_SHOT_BROWSER) return process.env.PAGE_SHOT_BROWSER;
++  const plugin = process.env.GAME_STUDIOS_PLUGIN;
++  if (!plugin) return undefined;
++  const script = join(plugin, '.claude', 'scripts', 'page-shot.sh');
+   const r = spawnSync(bash(), [script, '--which'], { encoding: 'utf8' });
+   return r.status === 0 && r.stdout.trim() ? r.stdout.trim() : undefined;
+ }
