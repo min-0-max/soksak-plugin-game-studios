@@ -1,0 +1,31 @@
+{
+  "name": "@soksak/plugin-game-studios",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.24.0",
+  "description": "game-studios plugin: the agents, skills, rules and hooks of Claude Code Game Studios as a maker group of the agents plugin.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/min-0-max/soksak-plugin-game-studios.git"
+  },
+  "engines": {
+    "soksak": "^0.0.41"
+  },
+  "files": [
+    "plugin.json",
+    "maker",
+    "plugin"
+  ],
+  "scripts": {
+    "build": "node scripts/build-release.mjs",
+    "test": "node scripts/build-release.mjs && node --test --test-timeout=120000 test/",
+    "release": "node scripts/build-release.mjs"
+  },
+  "devDependencies": {
+    "@soksak/kit": "https://github.com/soksak-app/kit/releases/download/v0.0.14/soksak-kit-0.0.14.tgz",
+    "@soksak/plugin-api": "git+https://github.com/soksak-app/core.git#v0.0.60&path:/packages/plugin-api",
+    "yaml": "2.9.1"
+  }
+}
