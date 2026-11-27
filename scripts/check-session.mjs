@@ -12,7 +12,11 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const SERVICE = "soksak-soul-check";
 const ERR_SECITEM_NOT_FOUND = 44; // the exit status of `security find-generic-password` when the item is missing
-export const REQUEST = "Start a small 2D platformer in Godot: write the game brief.";
+// The request gives the answers to the questions that the director asks at the start, with the defaults that it proposes. The session
+// runs in print mode, which cannot take an answer, so a request that only asks for the brief ends after the first question.
+export const REQUEST = "Start a small 2D platformer in Godot: write the game brief. Answers to your questions: 1) core hook: option b, one unusual "
+  + "mechanic explored across levels; 2) scope: option a, game-jam size (one mechanic, about 5 levels); 3) look: low-res pixel art, cozy and calm; "
+  + "4) desktop, keyboard and gamepad; 5) GDScript; 6) workflow mode: minimal. I approve the draft: write design/game-brief.md without another question.";
 
 /** The token of the keychain item of service for account. A missing item throws the command that stores it. */
 export function readToken(service, account) {
