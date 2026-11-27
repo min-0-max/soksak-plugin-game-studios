@@ -59,3 +59,12 @@ test("every hook command of the built hooks.json names the plugin root, and each
     assert.ok(existsSync(join(PLUGIN, ".claude", "hooks", names[0])), `hook file is missing from the built folder: ${names[0]}`);
   }
 });
+
+// The project file of the group lives in .game-studios/ (scripts/paths.json relocations). No built file, including the group source,
+// names the root project.yaml: a name is root when no .game-studios/ folder comes before it.
+test("no built file names the root project.yaml", () => {
+  const rootForm = /(?<!\.game-studios\/)(?:(?<=[^A-Za-z0-9_.-])|(?<=\\[tn]))project\.yaml(?![A-Za-z0-9_])/;
+  const named = [join(PLUGIN), join(ROOT, "maker")].flatMap((folder) => listFiles(folder).map((rel) => join(folder, rel)))
+    .filter((file) => !readFileSync(file).includes(0) && rootForm.test(readFileSync(file, "utf8")));
+  assert.deepEqual(named, []);
+});

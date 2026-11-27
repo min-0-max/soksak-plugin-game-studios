@@ -355,3 +355,39 @@ test("the built web scaffold and CI texts name PAGE_SHOT_BROWSER, and none names
     assert.ok(!text.includes(stale), `${rel} still holds the old sentence: ${stale}`);
   }
 });
+
+// The project file and the technical preferences of the project live in .game-studios/. A released text file that names the root
+// project.yaml, or the .claude/docs/technical-preferences.md path, is rewritten by the relocation rule of scripts/paths.json.
+const RELOCATED_FORMS = [
+  "Read project.yaml, $_YH_ROOT/project.yaml, $CLAUDE_PROJECT_DIR/project.yaml and project.local.yaml.",
+  "Keep .claude/docs/technical-preferences.md and docs/technical-preferences.md, and technical-preferences.md alone.",
+  "printf 'stage_yaml\\tproject.yaml\\n' and project.yaml.grow and project.yaml-locked.",
+].join("\n") + "\n";
+const RELOCATED_TEXT = [
+  "Read .game-studios/project.yaml, $_YH_ROOT/.game-studios/project.yaml, $CLAUDE_PROJECT_DIR/.game-studios/project.yaml and project.local.yaml.",
+  "Keep .game-studios/technical-preferences.md and .game-studios/technical-preferences.md, and .game-studios/technical-preferences.md alone.",
+  "printf 'stage_yaml\\t.game-studios/project.yaml\\n' and .game-studios/project.yaml.grow and .game-studios/project.yaml-locked.",
+].join("\n") + "\n";
+
+test("the build relocates project.yaml and technical-preferences.md into .game-studios/ in the released text", () => withBuild(({ work, out, groupFile, patchDir }) => {
+  const { releaseFile, sha256 } = releaseFileOf(work, {
+    files: { ".claude/docs/d.md": { content: RELOCATED_FORMS, mode: 0o644 } },
+  });
+  buildRelease({ releaseFile, sha256, out, groupFile, patchDir });
+  assert.equal(readFileSync(join(out, "plugin", ".claude", "docs", "d.md"), "utf8"), RELOCATED_TEXT);
+}));
+
+test("a built file names no project.yaml at the project root, and the director names none either", () => withBuild(({ work, out, groupFile, patchDir }) => {
+  const { releaseFile, sha256 } = releaseFileOf(work, {
+    files: {
+      ".claude/docs/d.md": { content: RELOCATED_FORMS, mode: 0o644 },
+      "CLAUDE.md": { content: "# fixture master\n@.claude/docs/d.md\nWrite the engine to project.yaml.\n", mode: 0o644 },
+    },
+  });
+  buildRelease({ releaseFile, sha256, out, groupFile, patchDir });
+  const rootForm = /(?<!\.game-studios\/)(?:(?<=[^A-Za-z0-9_.-])|(?<=\\[tn]))project\.yaml(?![A-Za-z0-9_])/;
+  const built = [join(out, "plugin"), join(out, "maker")].flatMap((folder) => listFiles(folder).map((rel) => join(folder, rel)));
+  const named = built.filter((file) => rootForm.test(readFileSync(file, "utf8")));
+  assert.deepEqual(named, []);
+  assert.ok(readFileSync(join(out, "plugin", ".claude", "agents", "game-studios", "director.md"), "utf8").includes("Write the engine to .game-studios/project.yaml."));
+}));

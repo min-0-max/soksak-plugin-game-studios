@@ -1,10 +1,13 @@
 {
   "projectRootPrefixes": ["$ROOT/", "$CLAUDE_PROJECT_DIR/", "${CLAUDE_PROJECT_DIR}/", "res://"],
   "rewrittenPrefix": "$GAME_STUDIOS_PLUGIN/",
+  "relocations": [
+    {"names": ["project.yaml"], "to": ".game-studios/project.yaml", "reason": "The project configuration file, which the group keeps in its folder .game-studios/ instead of the project root (docs/group.md#project-folders). A name matches only as a whole file name, so project.local.yaml is not matched."},
+    {"names": [".claude/docs/technical-preferences.md", "docs/technical-preferences.md", "technical-preferences.md"], "to": ".game-studios/technical-preferences.md", "reason": "The technical preferences that /setup-engine writes, which the group keeps in its folder .game-studios/ (docs/group.md#project-folders)."}
+  ],
   "rules": [
     {"file": ".claude/settings.json", "kind": "project", "count": 45, "reason": "The project's Claude Code settings. The release file is not copied; the hook registration is derived from its hooks (checklist T4), so its references name project paths."},
-    {"file": ".claude/statusline.sh", "kind": "project", "count": 8, "reason": "The status line that the project settings name. The release file is not copied (checklist T7 measures what that loses), so its references name the project's own paths."},
-    {"folder": "docs/technical-preferences.md", "kind": "project", "count": 78, "reason": "Written into the project by /setup-engine (.claude/skills/setup-engine/references/5-technical-preferences.md:17) and read from the project root by yaml-helper.sh (.claude/hooks/yaml-helper.sh:1533 and :2020)."},
+    {"file": ".claude/statusline.sh", "kind": "project", "count": 7, "reason": "The status line that the project settings name. The release file is not copied (checklist T7 measures what that loses), so its references name the project's own paths. Its technical preferences path is relocated to .game-studios/ (scripts/paths.json relocations), so it is no longer a reference."},
     {"folder": "agent-memory", "kind": "project", "count": 6, "reason": "The per-agent memory folder of the project. The rule file states that it is gitignored and never ships (.claude/rules/agent-memory.md)."},
     {"folder": "statusline.sh", "kind": "project", "count": 1, "reason": "The status line file of the project, named in the list of hook and status line paths of the compatibility scanner (.claude/scripts/compat-inventory.sh:28)."},
     {"folder": "production", "kind": "project", "count": 15, "reason": "The session state of the project root. The hooks write production/ at the project root; the .claude/production references are comments that reject that path (.claude/hooks/session-start.sh:14-16)."},

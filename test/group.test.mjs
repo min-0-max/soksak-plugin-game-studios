@@ -48,3 +48,18 @@ test("every agent of group() names claude as its cli", async () => {
   const missing = group().agents.filter((agent) => agent.cli !== "claude").map((agent) => agent.name);
   assert.deepEqual(missing, [], `agents without cli claude: ${missing.join(", ")}`);
 });
+
+test("every folder of group() is a folder path ending with a slash, and the project file lives in .game-studios/", async () => {
+  const { group } = await import(pathToFileURL(join(ROOT, "maker", "game-studios.js")).href);
+  const folders = group().folders;
+  const files = folders.filter((folder) => !folder.endsWith("/"));
+  assert.deepEqual(files, [], "folders that name a file; the contract allows folder paths only");
+  assert.ok(folders.includes(".game-studios/"), "folders holds .game-studios/");
+});
+
+test("the rules of group() point the souls to .game-studios/ for the project file and the technical preferences", async () => {
+  const { group } = await import(pathToFileURL(join(ROOT, "maker", "game-studios.js")).href);
+  const rules = group().rules.join("\n");
+  assert.ok(rules.includes(".game-studios/project.yaml"), rules);
+  assert.ok(rules.includes(".game-studios/technical-preferences.md"), rules);
+});

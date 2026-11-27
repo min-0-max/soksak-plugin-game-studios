@@ -4,6 +4,7 @@
 
 ## 0.0.1
 
+- project 파일과 technical preferences를 `.game-studios/`로 옮긴다. build가 `scripts/paths.json`의 `relocations`로 배포 텍스트의 이름을 바꾸고, group object는 `project.yaml`, `CLAUDE.md`, `.gitignore` 파일 대신 `.game-studios/`를 나열한다 (T14).
 - group object의 `rules`를 문자열 목록으로 두고, 각 agent의 `cli`를 `claude`로 적는다. agents plugin의 group schema가 이를 요구한다 (T12-1).
 - 빌드가 읽기 전에 pin된 release에 `release/patches/`의 patch를 적용한다. web Playwright config와 CI 템플릿은 `PAGE_SHOT_BROWSER`가 가리키는 browser를 쓰며, 프로젝트의 `.claude/` 폴더를 더 이상 가리키지 않는다 (T13-1).
 - 저장소를 추가한다: manifest, Claude Code Game Studios release의 pin, group 설계, checklist (T1).

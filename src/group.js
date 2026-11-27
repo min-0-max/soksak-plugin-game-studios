@@ -59,7 +59,7 @@ export function group() {
       {"name": "writer", "path": ".claude/agents/writer.md", "cli": "claude"}
     ],
     "variables": {"GAME_STUDIOS_PLUGIN": "{plugin}"},
-    "folders": ["project.yaml", "CLAUDE.md", ".gitignore", "design/", "production/", "docs/", "prototypes/", "tests/", "assets/", "evidence/", "src/", "Assets/", "Source/"],
-    "rules": ["Run the studio scripts and read the studio documents from $GAME_STUDIOS_PLUGIN; never copy the studio files into the project."]
+    "folders": [".game-studios/", "design/", "production/", "docs/", "prototypes/", "tests/", "assets/", "evidence/", "src/", "Assets/", "Source/"],
+    "rules": ["Run the studio scripts and read the studio documents from $GAME_STUDIOS_PLUGIN; never copy the studio files into the project.", "Keep the project configuration in .game-studios/project.yaml and the technical preferences in .game-studios/technical-preferences.md, both in the .game-studios/ folder of the project."]
   };
 }

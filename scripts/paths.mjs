@@ -87,6 +87,19 @@ export function rewriteText(text, occurrences, rewrittenPrefix) {
   return result;
 }
 
+// relocationPattern returns the pattern of one relocation: a name matches as a whole file name, after a character that cannot end a
+// name, or after the escaped tab or newline of a printf format. A name that is followed by a letter, a digit or an underscore does not match.
+function relocationPattern(names) {
+  const alternatives = names.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+  return new RegExp(`(?:(?<=[^A-Za-z0-9_.-])|(?<=\\\\[tn]))(?:${alternatives})(?![A-Za-z0-9_])`, "g");
+}
+
+// relocateText returns text with each name of the relocations replaced by its new path. A relocation changes only the released
+// text; a name of a relocation is never kept in a rewritten file, so a second relocation of the same text changes nothing.
+export function relocateText(text, relocations) {
+  return relocations.reduce((result, { names, to }) => result.replace(relocationPattern(names), to), text);
+}
+
 // ruleLabel names a rule in an error: its file, its text before the marker and its folder.
 export function ruleLabel(rule) {
   const parts = [];

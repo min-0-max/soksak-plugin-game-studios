@@ -26,7 +26,7 @@ release는 프로젝트에 복사해 쓰도록 만들어졌다. 본문과 script
 
 고정된 release의 분류는 그 원천에 따른다.
 
-- `docs/technical-preferences.md`는 `project`다. `/setup-engine`이 프로젝트에 쓰고(`.claude/skills/setup-engine/references/5-technical-preferences.md:17`), `yaml-helper.sh`가 프로젝트 루트에서 읽는다(`.claude/hooks/yaml-helper.sh:1533`, `:2020`). release는 같은 경로에 template을 담지만 그렇다.
+- `project.yaml`과 technical preferences는 분류하지 않고 옮긴다. 배포된 텍스트 파일(`.claude/` 파일과 `CLAUDE.md`)의 `project.yaml`(`$_YH_ROOT/project.yaml`처럼 어떤 형태든)과 `.claude/docs/technical-preferences.md`, `docs/technical-preferences.md`, `technical-preferences.md`는 분류 전에 `.game-studios/project.yaml`과 `.game-studios/technical-preferences.md`로 바뀐다. 규칙은 `scripts/paths.json`의 `relocations`이며 `scripts/build-release.mjs`의 `relocateSource`가 적용한다. `project.local.yaml`은 일치하지 않는다.
 - `.claude/agent-memory/`는 `project`다. agent가 프로젝트에 쓰고, 규칙 파일이 배포되지 않는다고 적는다(`.claude/rules/agent-memory.md`).
 - `.claude/settings.json`과 `.claude/statusline.sh`는 `project`다. build가 복사하지 않는다. hook 등록(checklist T4)과 status line(checklist T7)이 읽는다.
 - `allowed-tools`의 `*/.claude/skills/...` glob은 유지한다. glob은 설치 위치와 무관하게 skill과 맞고, 바꾸면 아무것과도 맞지 않는다.
@@ -115,8 +115,8 @@ build는 `plugin/.claude/agents/game-studios/director.md`를 frontmatter `name: 
     {"name": "writer", "path": ".claude/agents/writer.md", "cli": "claude"}
   ],
   "variables": {"GAME_STUDIOS_PLUGIN": "{plugin}"},
-  "folders": ["project.yaml", "CLAUDE.md", ".gitignore", "design/", "production/", "docs/", "prototypes/", "tests/", "assets/", "evidence/", "src/", "Assets/", "Source/"],
-  "rules": ["Run the studio scripts and read the studio documents from $GAME_STUDIOS_PLUGIN; never copy the studio files into the project."]
+  "folders": [".game-studios/", "design/", "production/", "docs/", "prototypes/", "tests/", "assets/", "evidence/", "src/", "Assets/", "Source/"],
+  "rules": ["Run the studio scripts and read the studio documents from $GAME_STUDIOS_PLUGIN; never copy the studio files into the project.", "Keep the project configuration in .game-studios/project.yaml and the technical preferences in .game-studios/technical-preferences.md, both in the .game-studios/ folder of the project."]
 }
 ```
 
@@ -126,9 +126,7 @@ build는 `plugin/.claude/agents/game-studios/director.md`를 frontmatter `name: 
 
 | Folder | Writer | Path in the writer line | Condition |
 | --- | --- | --- | --- |
-| `project.yaml` | `.claude/skills/setup-engine/references/5.5-project-yaml.md:451` | `project.yaml` | 사용자 확인 후 |
-| `CLAUDE.md` | `.claude/skills/setup-engine/references/4-claude-md-stack.md:32` | `CLAUDE.md` | 사용자 확인 후 |
-| `.gitignore` | `.claude/scripts/web-scaffold.sh:167` | `.gitignore` | 덧붙임 |
+| `.game-studios/` | `.claude/skills/setup-engine/references/5.5-project-yaml.md:451` | `.game-studios/project.yaml` | 사용자 확인 후 |
 | `design/` | `.claude/skills/brainstorm/SKILL.md:92` | `design/` | `design/game-brief.md`, 폴더는 필요할 때 만든다 |
 | `production/` | `.claude/agents/economy-designer.md:43` | `production/` | `production/session-state/active.md` |
 | `docs/` | `.claude/skills/tech-debt/SKILL.md:74` | `docs/` | 사용자 확인 후 |

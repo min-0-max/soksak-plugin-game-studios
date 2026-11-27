@@ -26,7 +26,7 @@ The rules are the ordered list `rules` of `scripts/paths.json`. A rule matches b
 
 The classification of the pinned release, from its sources:
 
-- `docs/technical-preferences.md` is `project`: `/setup-engine` writes it into the project (`.claude/skills/setup-engine/references/5-technical-preferences.md:17`), and `yaml-helper.sh` reads it from the project root (`.claude/hooks/yaml-helper.sh:1533`, `:2020`), although the release ships a template at the same path.
+- `project.yaml` and the technical preferences are relocated, not classified. Every released text file (the `.claude/` files and `CLAUDE.md`) has the names `project.yaml` (in any form, such as `$_YH_ROOT/project.yaml`) and `.claude/docs/technical-preferences.md`, `docs/technical-preferences.md` or `technical-preferences.md` rewritten to `.game-studios/project.yaml` and `.game-studios/technical-preferences.md` before the classification. The rules are the `relocations` of `scripts/paths.json`, applied by `relocateSource` in `scripts/build-release.mjs`; `project.local.yaml` is not matched.
 - `.claude/agent-memory/` is `project`: the agents write it into the project, and its rule file states that it never ships (`.claude/rules/agent-memory.md`).
 - `.claude/settings.json` and `.claude/statusline.sh` are `project`: the build does not copy them. The hook registration (checklist T4) and the status line (checklist T7) read them.
 - The `*/.claude/skills/...` globs of `allowed-tools` are kept: the glob matches the skill at any install location, and a rewrite would make the glob match nothing.
@@ -115,8 +115,8 @@ The object that `group()` of `maker/game-studios.js` returns. The build copies `
     {"name": "writer", "path": ".claude/agents/writer.md", "cli": "claude"}
   ],
   "variables": {"GAME_STUDIOS_PLUGIN": "{plugin}"},
-  "folders": ["project.yaml", "CLAUDE.md", ".gitignore", "design/", "production/", "docs/", "prototypes/", "tests/", "assets/", "evidence/", "src/", "Assets/", "Source/"],
-  "rules": ["Run the studio scripts and read the studio documents from $GAME_STUDIOS_PLUGIN; never copy the studio files into the project."]
+  "folders": [".game-studios/", "design/", "production/", "docs/", "prototypes/", "tests/", "assets/", "evidence/", "src/", "Assets/", "Source/"],
+  "rules": ["Run the studio scripts and read the studio documents from $GAME_STUDIOS_PLUGIN; never copy the studio files into the project.", "Keep the project configuration in .game-studios/project.yaml and the technical preferences in .game-studios/technical-preferences.md, both in the .game-studios/ folder of the project."]
 }
 ```
 
@@ -126,9 +126,7 @@ The studio writes these project paths by default. Each row names the release fil
 
 | Folder | Writer | Path in the writer line | Condition |
 | --- | --- | --- | --- |
-| `project.yaml` | `.claude/skills/setup-engine/references/5.5-project-yaml.md:451` | `project.yaml` | after confirmation |
-| `CLAUDE.md` | `.claude/skills/setup-engine/references/4-claude-md-stack.md:32` | `CLAUDE.md` | after confirmation |
-| `.gitignore` | `.claude/scripts/web-scaffold.sh:167` | `.gitignore` | appended |
+| `.game-studios/` | `.claude/skills/setup-engine/references/5.5-project-yaml.md:451` | `.game-studios/project.yaml` | after confirmation |
 | `design/` | `.claude/skills/brainstorm/SKILL.md:92` | `design/` | `design/game-brief.md`, folders created as needed |
 | `production/` | `.claude/agents/economy-designer.md:43` | `production/` | `production/session-state/active.md` |
 | `docs/` | `.claude/skills/tech-debt/SKILL.md:74` | `docs/` | after confirmation |

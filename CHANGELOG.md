@@ -4,6 +4,7 @@
 
 ## 0.0.1
 
+- Moves the project file and the technical preferences into `.game-studios/`: the build rewrites their names in the release texts by the `relocations` of `scripts/paths.json`, and the group object lists `.game-studios/` instead of the files `project.yaml`, `CLAUDE.md` and `.gitignore` (T14).
 
 - The group object has `rules` as a list of text and names `claude` as the `cli` of each agent, as the group schema of the agents plugin requires (T12-1).
 - Applies the patches of `release/patches/` to the pinned release before the build reads it. The web Playwright config and the CI template name the browser of `PAGE_SHOT_BROWSER` and no longer name a `.claude/` folder of the project (T13-1).

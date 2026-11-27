@@ -17,7 +17,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { classifyText, makerFolders, readRules, rewriteText, ruleLabel } from "./paths.mjs";
+import { classifyText, makerFolders, readRules, relocateText, rewriteText, ruleLabel } from "./paths.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // The patches of the release: release/patches/*.patch, applied in name order to the extracted release before anything is read from it.
@@ -174,6 +174,7 @@ export function buildRelease({ releaseFile, sha256, out, config = readRules(), v
     }
 
     applyPatches(source, patchDir);
+    relocateSource(source, config);
     const hooks = hooksOf(source, releaseFile);
     const { references, errors, counts } = scanReferences(source, config);
     if (errors.length > 0) throw new Error(`${errors.join("\n")}\nrelease file: ${releaseFile}`);
@@ -214,6 +215,20 @@ export function buildRelease({ releaseFile, sha256, out, config = readRules(), v
     writeFileSync(join(out, "maker", "game-studios.js"), group);
   } finally {
     rmSync(work, { recursive: true, force: true });
+  }
+}
+
+// relocateSource rewrites the project-file and technical-preferences names of the release text files (the relocations of
+// scripts/paths.json), so that the classification and the copy see the relocated names.
+function relocateSource(source, config) {
+  const files = [...listFiles(join(source, ".claude")).map((path) => `.claude/${path}`), "CLAUDE.md"];
+  for (const rel of files) {
+    const file = join(source, rel);
+    const bytes = readFileSync(file);
+    if (bytes.includes(0)) continue;
+    const text = bytes.toString("utf8");
+    const relocated = relocateText(text, config.relocations);
+    if (relocated !== text) writeFileSync(file, relocated);
   }
 }
 
