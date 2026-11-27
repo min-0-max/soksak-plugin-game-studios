@@ -12,3 +12,4 @@
 - Lists the project folders that the studio writes, each with the release line that writes it, measured from the pinned release (T5).
 - Writes the director soul from the release `CLAUDE.md` with its imports resolved, and the group module from `src/group.js`, after the agent files of the release are checked against the souls of the group (T6).
 - Lists the writes of the registered hooks into the project folders, measured in the built hooks, and tests the table against them (T4-1).
+- Adds tests that check the manifest with validateManifest and the release tarball of pnpm pack with validateReleaseFiles (T8).
