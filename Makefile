@@ -1,5 +1,5 @@
 # game-studios plugin repository: the install, test, check and pack targets (docs/features.md).
-.PHONY: install test build check pack check-push install-hooks
+.PHONY: install test build check pack check-push check-init install-hooks
 
 # install acquires the locked dependencies; test, check and pack consume them without installing.
 install:
@@ -30,6 +30,11 @@ check-push:
 	pnpm exec sok-check commits "$(or $(RANGE),origin/main..HEAD)"
 	pnpm exec sok-check docs --range "$(or $(RANGE),origin/main..HEAD)"
 
+
+# check-init runs one isolated session of the built maker folder with no model request, and judges its init event and the probe
+# hook (scripts/check-init.mjs, docs/features.md T9); it needs no token and makes no request that completes.
+check-init: build
+	node scripts/check-init.mjs
 
 # Sets this repository to use .githooks, which checks commit messages and records at commit time.
 install-hooks:
