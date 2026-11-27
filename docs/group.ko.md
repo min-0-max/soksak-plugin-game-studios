@@ -48,14 +48,75 @@ release는 프로젝트에 복사해 쓰도록 만들어졌다. 본문과 script
 
 agent 파일은 경로 변경 외에는 그대로 복사한다. frontmatter(`tools`, `model`, `maxTurns`, `memory`, `disallowedTools`)는 Claude Code가 읽는 대로 적용된다.
 
+build는 `plugin/.claude/agents/game-studios/director.md`를 frontmatter `name: director`와 description을 붙여 쓰고, 그 뒤에 release `CLAUDE.md`를 잇는다. 이때 `@`로 시작하는 import 줄은 그 줄이 가리키는 파일의 본문으로 바뀐다. release가 가진 파일이 아닌 import와 import된 파일 안의 import는 그 파일을 적어 build를 거부한다. build는 frontmatter에 `name`이 없는 agent 파일, group 객체가 soul로 나열하지 않은 agent 파일, release가 가진 파일이 없는 group 객체의 soul을 각각 파일과 함께 거부한다.
+
 ## Group 객체
 
-- `id`와 `name`: `game-studios`. `plugin`: `plugin`.
-- `clis`: `claude`만. group이 claude hook을 쓰기 때문이다.
-- `agents`: `director` 다음에 혼 49개. `path`는 `.claude/agents/game-studios/director.md`와 `.claude/agents/<name>.md`다.
-- `variables`: `{"GAME_STUDIOS_PLUGIN": "{plugin}"}`.
-- `folders`: `project.yaml`, `CLAUDE.md`, `.gitignore`, `design/`, `production/`, `docs/`, `prototypes/`, `tests/`, `assets/`, `evidence/`, `src/`, `Assets/`, `Source/`, 측정한 [프로젝트 폴더](#프로젝트-폴더).
-- `rules`: `Run the studio scripts and read the studio documents from $GAME_STUDIOS_PLUGIN; never copy the studio files into the project.`
+`maker/game-studios.js`의 `group()`이 돌려주는 객체다. build는 `src/group.js`(이 객체를 담는다)를 `maker/game-studios.js`로 복사하며, release의 agent 파일과 이 객체의 soul이 다르면 build를 거부한다([혼](#혼)). `folders`는 [프로젝트 폴더](#프로젝트-폴더)다.
+
+```json
+{
+  "id": "game-studios",
+  "name": "game-studios",
+  "plugin": "plugin",
+  "clis": ["claude"],
+  "agents": [
+    {"name": "director", "path": ".claude/agents/game-studios/director.md"},
+    {"name": "accessibility-specialist", "path": ".claude/agents/accessibility-specialist.md"},
+    {"name": "ai-programmer", "path": ".claude/agents/ai-programmer.md"},
+    {"name": "analytics-engineer", "path": ".claude/agents/analytics-engineer.md"},
+    {"name": "art-director", "path": ".claude/agents/art-director.md"},
+    {"name": "audio-director", "path": ".claude/agents/audio-director.md"},
+    {"name": "community-manager", "path": ".claude/agents/community-manager.md"},
+    {"name": "creative-director", "path": ".claude/agents/creative-director.md"},
+    {"name": "devops-engineer", "path": ".claude/agents/devops-engineer.md"},
+    {"name": "economy-designer", "path": ".claude/agents/economy-designer.md"},
+    {"name": "engine-programmer", "path": ".claude/agents/engine-programmer.md"},
+    {"name": "game-designer", "path": ".claude/agents/game-designer.md"},
+    {"name": "gameplay-programmer", "path": ".claude/agents/gameplay-programmer.md"},
+    {"name": "godot-csharp-specialist", "path": ".claude/agents/godot-csharp-specialist.md"},
+    {"name": "godot-gdextension-specialist", "path": ".claude/agents/godot-gdextension-specialist.md"},
+    {"name": "godot-gdscript-specialist", "path": ".claude/agents/godot-gdscript-specialist.md"},
+    {"name": "godot-shader-specialist", "path": ".claude/agents/godot-shader-specialist.md"},
+    {"name": "godot-specialist", "path": ".claude/agents/godot-specialist.md"},
+    {"name": "lead-programmer", "path": ".claude/agents/lead-programmer.md"},
+    {"name": "level-designer", "path": ".claude/agents/level-designer.md"},
+    {"name": "live-ops-designer", "path": ".claude/agents/live-ops-designer.md"},
+    {"name": "localization-lead", "path": ".claude/agents/localization-lead.md"},
+    {"name": "narrative-director", "path": ".claude/agents/narrative-director.md"},
+    {"name": "network-programmer", "path": ".claude/agents/network-programmer.md"},
+    {"name": "performance-analyst", "path": ".claude/agents/performance-analyst.md"},
+    {"name": "producer", "path": ".claude/agents/producer.md"},
+    {"name": "prototyper", "path": ".claude/agents/prototyper.md"},
+    {"name": "qa-lead", "path": ".claude/agents/qa-lead.md"},
+    {"name": "qa-tester", "path": ".claude/agents/qa-tester.md"},
+    {"name": "release-manager", "path": ".claude/agents/release-manager.md"},
+    {"name": "security-engineer", "path": ".claude/agents/security-engineer.md"},
+    {"name": "sound-designer", "path": ".claude/agents/sound-designer.md"},
+    {"name": "systems-designer", "path": ".claude/agents/systems-designer.md"},
+    {"name": "technical-artist", "path": ".claude/agents/technical-artist.md"},
+    {"name": "technical-director", "path": ".claude/agents/technical-director.md"},
+    {"name": "tools-programmer", "path": ".claude/agents/tools-programmer.md"},
+    {"name": "ue-blueprint-specialist", "path": ".claude/agents/ue-blueprint-specialist.md"},
+    {"name": "ue-gas-specialist", "path": ".claude/agents/ue-gas-specialist.md"},
+    {"name": "ue-replication-specialist", "path": ".claude/agents/ue-replication-specialist.md"},
+    {"name": "ue-umg-specialist", "path": ".claude/agents/ue-umg-specialist.md"},
+    {"name": "ui-programmer", "path": ".claude/agents/ui-programmer.md"},
+    {"name": "unity-addressables-specialist", "path": ".claude/agents/unity-addressables-specialist.md"},
+    {"name": "unity-dots-specialist", "path": ".claude/agents/unity-dots-specialist.md"},
+    {"name": "unity-shader-specialist", "path": ".claude/agents/unity-shader-specialist.md"},
+    {"name": "unity-specialist", "path": ".claude/agents/unity-specialist.md"},
+    {"name": "unity-ui-specialist", "path": ".claude/agents/unity-ui-specialist.md"},
+    {"name": "unreal-specialist", "path": ".claude/agents/unreal-specialist.md"},
+    {"name": "ux-designer", "path": ".claude/agents/ux-designer.md"},
+    {"name": "world-builder", "path": ".claude/agents/world-builder.md"},
+    {"name": "writer", "path": ".claude/agents/writer.md"}
+  ],
+  "variables": {"GAME_STUDIOS_PLUGIN": "{plugin}"},
+  "folders": ["project.yaml", "CLAUDE.md", ".gitignore", "design/", "production/", "docs/", "prototypes/", "tests/", "assets/", "evidence/", "src/", "Assets/", "Source/"],
+  "rules": "Run the studio scripts and read the studio documents from $GAME_STUDIOS_PLUGIN; never copy the studio files into the project."
+}
+```
 
 ## 프로젝트 폴더
 

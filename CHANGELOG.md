@@ -10,3 +10,4 @@
 - Rewrites the Godot parse check calls of the release skills to the plugin script path, because `-s` takes a script path and `--path` keeps the project root (T3-1).
 - Adds `plugin/hooks/hooks.json`: the hooks of the release settings, each command naming `${CLAUDE_PLUGIN_ROOT}` (T4).
 - Lists the project folders that the studio writes, each with the release line that writes it, measured from the pinned release (T5).
+- Writes the director soul from the release `CLAUDE.md` with its imports resolved, and the group module from `src/group.js`, after the agent files of the release are checked against the souls of the group (T6).

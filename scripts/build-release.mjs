@@ -4,7 +4,10 @@
 //   plugin/.claude/<folder>/   each maker folder of scripts/paths.json, copied with every file and its mode, and its maker references
 //                              rewritten to $GAME_STUDIOS_PLUGIN/.claude/ (docs/group.md#project-relative-paths)
 //   plugin/hooks/hooks.json    the hooks of the release .claude/settings.json, each command naming ${CLAUDE_PLUGIN_ROOT}
+//   plugin/.claude/agents/game-studios/director.md
+//                              the release CLAUDE.md with each import line replaced by its file (docs/group.md#souls)
 //   plugin/LICENSE             the license of the release file, copied with its mode
+//   maker/game-studios.js      the group object of src/group.js, copied unchanged after the agent files of the release are checked
 // The release file must equal its sha256 pin before anything is extracted. Every check runs before the first write, so a refused
 // build writes no file. A .claude/ reference that no rule classifies, and a rule whose count differs from the release, refuse the
 // build. The build reads no other network address, except the pinned url when no release file is given.
@@ -32,6 +35,10 @@ function listFiles(folder, prefix = "") {
 const HOOK_FOLDER = ".claude/hooks/";
 const HOOK_FROM = `$CLAUDE_PROJECT_DIR/${HOOK_FOLDER}`;
 const HOOK_TO = `\${CLAUDE_PLUGIN_ROOT}/${HOOK_FOLDER}`;
+
+// The group object of the group module, and the frontmatter description of the director soul that the build writes.
+const GROUP_FILE = join(ROOT, "src", "group.js");
+const DIRECTOR_DESCRIPTION = "The studio director: the release CLAUDE.md with its imports resolved.";
 
 // hooksOf returns the hooks object of the release settings, with each command naming the plugin root instead of the project folder.
 // A command that names the project variable outside .claude/hooks/, or a hook file that the release does not hold, is refused.
@@ -82,11 +89,72 @@ function scanReferences(source, config) {
   return { references, errors, counts };
 }
 
+// rewriteOf returns text with the maker references of its file rewritten; a reference that no rule classifies refuses the build.
+function rewriteOf(rel, text, config, releaseFile) {
+  const result = classifyText(rel, text, config);
+  if (result.errors.length > 0) throw new Error(`${result.errors.join("\n")}\nrelease file: ${releaseFile}`);
+  return rewriteText(text, result.occurrences, config.rewrittenPrefix);
+}
+
+// soulsOf returns the agent names of the souls that the group source lists, one per "path" of an agent file. The source imports nothing.
+function soulsOf(groupFile) {
+  const text = readFileSync(groupFile, "utf8");
+  if (/^\s*import\s/m.test(text)) throw new Error(`group source imports a module; it must import nothing: ${groupFile}`);
+  return [...text.matchAll(/"path": "\.claude\/agents\/([^"/]+)\.md"/g)].map((match) => match[1]);
+}
+
+// checkAgents refuses the release when an agent file has no name in its frontmatter, when an agent file is not a soul of the group
+// source, or when a soul of the group source is not an agent file of the release. Every problem is named with its file.
+function checkAgents(source, souls, releaseFile, groupFile) {
+  const problems = [];
+  const files = listFiles(join(source, ".claude", "agents"));
+  for (const file of files) {
+    const text = readFileSync(join(source, ".claude", "agents", file), "utf8");
+    const frontmatter = /^---\n([\s\S]*?)\n---/.exec(text);
+    const name = frontmatter ? /^name:[ \t]*(\S.*?)[ \t]*$/m.exec(frontmatter[1]) : null;
+    if (!name) problems.push(`.claude/agents/${file} has no name in its frontmatter: ${releaseFile}`);
+    const soul = file.endsWith(".md") ? file.slice(0, -3) : file;
+    if (!souls.includes(soul)) problems.push(`agent file .claude/agents/${file} is not a soul of the group source: ${groupFile}`);
+  }
+  for (const soul of souls) {
+    if (!files.includes(`${soul}.md`)) problems.push(`soul ${soul} of the group source is not in the release file: ${releaseFile}`);
+  }
+  if (problems.length > 0) throw new Error(problems.join("\n"));
+}
+
+// directorText returns the release CLAUDE.md with each import line (a line that begins with @) replaced by the text of the file it
+// names, each file with its maker references rewritten. An import that the release does not hold, and an import inside an imported
+// file, refuse the build.
+function directorText(source, config, releaseFile) {
+  const pieces = [];
+  let block = [];
+  const flush = () => {
+    if (block.length === 0) return;
+    pieces.push(rewriteOf("CLAUDE.md", block.join("\n"), config, releaseFile));
+    block = [];
+  };
+  for (const line of readFileSync(join(source, "CLAUDE.md"), "utf8").split("\n")) {
+    const match = /^@(\S+)$/.exec(line);
+    if (!match) {
+      block.push(line);
+      continue;
+    }
+    flush();
+    const rel = match[1];
+    if (!existsSync(join(source, rel)) || !statSync(join(source, rel)).isFile()) throw new Error(`import ${rel} of CLAUDE.md is not in the release file: ${releaseFile}`);
+    const text = readFileSync(join(source, rel), "utf8");
+    if (/^@/m.test(text)) throw new Error(`${rel} holds an import; nested imports are refused: ${releaseFile}`);
+    pieces.push(rewriteOf(rel, text.replace(/\n$/, ""), config, releaseFile));
+  }
+  flush();
+  return pieces.join("\n");
+}
+
 // buildRelease checks the release file and its path rules, then writes plugin/ under out. A release file whose sha256 differs from
 // sha256 is refused with the file, the pinned value and the found value; a release file that lacks LICENSE, CLAUDE.md or one of
 // CLAUDE_FOLDERS is refused by name; a reference that no rule classifies is refused with its file, line and path. verifyCounts
 // checks the count of each rule against the release; only the pinned release has the counts of paths.json, so the entry point sets it.
-export function buildRelease({ releaseFile, sha256, out, config = readRules(), verifyCounts = false }) {
+export function buildRelease({ releaseFile, sha256, out, config = readRules(), verifyCounts = false, groupFile = GROUP_FILE }) {
   const digest = createHash("sha256").update(readFileSync(releaseFile)).digest("hex");
   if (digest !== sha256) throw new Error(`release file sha256 ${digest} does not match the pinned ${sha256}: ${releaseFile}`);
 
@@ -113,9 +181,15 @@ export function buildRelease({ releaseFile, sha256, out, config = readRules(), v
       if (mismatches.length > 0) throw new Error(`${mismatches.join("\n")}\nrelease file: ${releaseFile}`);
     }
 
+    const souls = soulsOf(groupFile);
+    checkAgents(source, souls, releaseFile, groupFile);
+    const director = `---\nname: director\ndescription: ${DIRECTOR_DESCRIPTION}\n---\n${directorText(source, config, releaseFile)}`;
+    const group = readFileSync(groupFile, "utf8");
+
     // The folders of an earlier build are removed after every check passed, so no file of an earlier build stays.
     const maker = join(out, "plugin");
     rmSync(maker, { recursive: true, force: true });
+    rmSync(join(out, "maker"), { recursive: true, force: true });
     for (const folder of CLAUDE_FOLDERS) {
       cpSync(join(source, ".claude", folder), join(maker, ".claude", folder), { recursive: true, verbatimSymlinks: true });
     }
@@ -131,6 +205,10 @@ export function buildRelease({ releaseFile, sha256, out, config = readRules(), v
     writeFileSync(join(maker, "hooks", "hooks.json"), `${JSON.stringify({ hooks }, null, 2)}\n`);
     mkdirSync(maker, { recursive: true });
     cpSync(join(source, "LICENSE"), join(maker, "LICENSE"));
+    mkdirSync(join(maker, ".claude", "agents", "game-studios"), { recursive: true });
+    writeFileSync(join(maker, ".claude", "agents", "game-studios", "director.md"), director);
+    mkdirSync(join(out, "maker"), { recursive: true });
+    writeFileSync(join(out, "maker", "game-studios.js"), group);
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

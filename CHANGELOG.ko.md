@@ -10,3 +10,4 @@
 - release skill의 Godot parse check 호출을 plugin script 경로로 바꾼다. `-s`는 script 경로를 받고 `--path`가 프로젝트 루트를 유지하기 때문이다 (T3-1).
 - `plugin/hooks/hooks.json`을 추가한다: release settings의 hook이며, 각 명령은 `${CLAUDE_PLUGIN_ROOT}`를 가리킨다 (T4).
 - 스튜디오가 쓰는 프로젝트 폴더를 측정해 나열한다. 각 폴더는 그 경로를 쓰는 release 줄과 함께 고정된 release에서 측정한다 (T5).
+- release `CLAUDE.md`의 import를 풀어 director soul을 쓰고, release의 agent 파일을 group의 soul과 대조한 뒤 `src/group.js`에서 group 모듈을 만든다 (T6).

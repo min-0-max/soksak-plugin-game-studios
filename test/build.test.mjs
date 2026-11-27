@@ -65,11 +65,25 @@ function releaseFileOf(work, { omit = [], files = {} } = {}) {
   return { releaseFile, sha256: createHash("sha256").update(readFileSync(releaseFile)).digest("hex") };
 }
 
+// The group source of the fixture: the soul x of the fixture release, and the director that the build writes.
+const GROUP_FIXTURE = `export function group() {
+  return {
+    agents: [
+      { "name": "director", "path": ".claude/agents/game-studios/director.md" },
+      { "name": "x", "path": ".claude/agents/x.md" },
+    ],
+  };
+}
+`;
+
 // Runs one case in its own work folder; the build output is written under out, which the case does not create beforehand.
+// The group source of the case is written in the work folder and passed as groupFile.
 async function withBuild(run) {
   const work = mkdtempSync(join(tmpdir(), "game-studios-release-test-"));
   try {
-    await run({ work, out: join(work, "out") });
+    const groupFile = join(work, "group.js");
+    writeFileSync(groupFile, GROUP_FIXTURE);
+    await run({ work, out: join(work, "out"), groupFile });
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
@@ -83,12 +97,12 @@ function listFiles(folder, prefix = "") {
   });
 }
 
-test("a release file whose sha256 differs from the pin is refused, names the file and both digests, and writes no file", () => withBuild(({ work, out }) => {
+test("a release file whose sha256 differs from the pin is refused, names the file and both digests, and writes no file", () => withBuild(({ work, out, groupFile }) => {
   const { releaseFile } = releaseFileOf(work);
   const pinned = "0".repeat(64);
   let error;
   try {
-    buildRelease({ releaseFile, sha256: pinned, out });
+    buildRelease({ releaseFile, sha256: pinned, out, groupFile });
   } catch (caught) {
     error = caught;
   }
@@ -100,9 +114,9 @@ test("a release file whose sha256 differs from the pin is refused, names the fil
   assert.equal(existsSync(join(out, "plugin")), false, "a refused build wrote plugin/");
 }));
 
-test("a correct release file copies the listed folders of .claude/ and LICENSE, keeps the modes, and copies no other file", () => withBuild(({ work, out }) => {
+test("a correct release file copies the listed folders of .claude/ and LICENSE, keeps the modes, and copies no other file", () => withBuild(({ work, out, groupFile }) => {
   const { releaseFile, sha256 } = releaseFileOf(work);
-  buildRelease({ releaseFile, sha256, out });
+  buildRelease({ releaseFile, sha256, out, groupFile });
 
   const expected = [
     ".claude/agents/x.md",
@@ -116,14 +130,15 @@ test("a correct release file copies the listed folders of .claude/ and LICENSE, 
     ".claude/hooks/session-start.sh",
     ".claude/hooks/validate-commit.sh",
     ".claude/hooks/session-stop.sh",
+    ".claude/agents/game-studios/director.md",
     "hooks/hooks.json",
     "LICENSE",
   ];
   assert.deepEqual(listFiles(join(out, "plugin")).sort(), expected.sort());
   assert.equal(readFileSync(join(out, "plugin", "LICENSE"), "utf8"), FIXTURE.LICENSE.content);
 
-  // hooks/hooks.json is generated, not copied: the hooks test below checks its content.
-  for (const path of expected.filter((item) => item !== "hooks/hooks.json")) {
+  // hooks/hooks.json and the director are generated, not copied: the hooks and director tests below check their content.
+  for (const path of expected.filter((item) => item !== "hooks/hooks.json" && item !== ".claude/agents/game-studios/director.md")) {
     const copied = join(out, "plugin", path);
     const source = join(work, "src", TOP, path);
     // A file with a .claude/ reference is rewritten by the path rules; the path tests below check its content.
@@ -139,17 +154,17 @@ test("a correct release file copies the listed folders of .claude/ and LICENSE, 
   assert.equal(existsSync(join(out, "plugin", "README.md")), false, "README.md was copied");
 }));
 
-test("a release file without one of the listed folders is refused, names the folder, and writes no file", () => withBuild(({ work, out }) => {
+test("a release file without one of the listed folders is refused, names the folder, and writes no file", () => withBuild(({ work, out, groupFile }) => {
   const { releaseFile, sha256 } = releaseFileOf(work, { omit: ["engines"] });
-  assert.throws(() => buildRelease({ releaseFile, sha256, out }), /holds no \.claude\/engines folder/);
+  assert.throws(() => buildRelease({ releaseFile, sha256, out, groupFile }), /holds no \.claude\/engines folder/);
   assert.equal(existsSync(join(out, "plugin")), false, "a refused build wrote plugin/");
 }));
 
-test("the build removes the plugin folder of an earlier build, so no stale file stays", () => withBuild(({ work, out }) => {
+test("the build removes the plugin folder of an earlier build, so no stale file stays", () => withBuild(({ work, out, groupFile }) => {
   const { releaseFile, sha256 } = releaseFileOf(work);
   mkdirSync(join(out, "plugin", ".claude", "gone"), { recursive: true });
   writeFileSync(join(out, "plugin", ".claude", "gone", "old.md"), "earlier\n");
-  buildRelease({ releaseFile, sha256, out });
+  buildRelease({ releaseFile, sha256, out, groupFile });
   assert.equal(existsSync(join(out, "plugin", ".claude", "gone")), false, "an earlier file is still in plugin/");
 }));
 
@@ -157,40 +172,40 @@ test("the listed folders are the eight folders of the first build, until T3 deci
   assert.deepEqual(CLAUDE_FOLDERS, ["agents", "skills", "rules", "docs", "scripts", "engines", "genres", "hooks"]);
 });
 
-test("a maker reference is rewritten to the plugin variable, and a project reference is kept", () => withBuild(({ work, out }) => {
+test("a maker reference is rewritten to the plugin variable, and a project reference is kept", () => withBuild(({ work, out, groupFile }) => {
   const { releaseFile, sha256 } = releaseFileOf(work);
-  buildRelease({ releaseFile, sha256, out });
+  buildRelease({ releaseFile, sha256, out, groupFile });
   const text = readFileSync(join(out, "plugin", ".claude", "agents", "x.md"), "utf8");
   assert.ok(text.includes("Run `bash $GAME_STUDIOS_PLUGIN/.claude/scripts/run.sh`"), text);
   assert.ok(text.includes("keep `.claude/settings.local.json` local."), text);
 }));
 
-test("a Godot --script call names the plugin script, and keeps the project as the --path", () => withBuild(({ work, out }) => {
+test("a Godot --script call names the plugin script, and keeps the project as the --path", () => withBuild(({ work, out, groupFile }) => {
   const { releaseFile, sha256 } = releaseFileOf(work);
-  buildRelease({ releaseFile, sha256, out });
+  buildRelease({ releaseFile, sha256, out, groupFile });
   const text = readFileSync(join(out, "plugin", ".claude", "agents", "x.md"), "utf8");
   assert.ok(text.includes("godot --headless --path . -s $GAME_STUDIOS_PLUGIN/.claude/scripts/godot-parse-check.gd -- res://src/a.gd`"), text);
 }));
 
-test("an unclassified .claude/ reference refuses the build, names the file, the line and the path, and writes no file", () => withBuild(({ work, out }) => {
+test("an unclassified .claude/ reference refuses the build, names the file, the line and the path, and writes no file", () => withBuild(({ work, out, groupFile }) => {
   const { releaseFile, sha256 } = releaseFileOf(work, {
     files: { ".claude/rules/r.md": { content: "rule\n\nRead `.claude/unknown/q.md` first.\n", mode: 0o644 } },
   });
-  assert.throws(() => buildRelease({ releaseFile, sha256, out }), /\.claude\/rules\/r\.md:3: unclassified path \.claude\/unknown\/q\.md/);
+  assert.throws(() => buildRelease({ releaseFile, sha256, out, groupFile }), /\.claude\/rules\/r\.md:3: unclassified path \.claude\/unknown\/q\.md/);
   assert.equal(existsSync(join(out, "plugin")), false, "a refused build wrote plugin/");
 }));
 
-test("a rule whose count differs from the release refuses the build and names the rule", () => withBuild(({ work, out }) => {
+test("a rule whose count differs from the release refuses the build and names the rule", () => withBuild(({ work, out, groupFile }) => {
   const { releaseFile, sha256 } = releaseFileOf(work);
   const config = JSON.parse(readFileSync(join(ROOT, "scripts", "paths.json"), "utf8"));
   const rules = config.rules.map((rule) => (rule.folder === "rules" && rule.kind === "maker" ? { ...rule, count: 999 } : rule));
-  assert.throws(() => buildRelease({ releaseFile, sha256, out, config: { ...config, rules }, verifyCounts: true }), /rule rules: paths\.json counts 999, the release holds \d+/);
+  assert.throws(() => buildRelease({ releaseFile, sha256, out, groupFile, config: { ...config, rules }, verifyCounts: true }), /rule rules: paths\.json counts 999, the release holds \d+/);
   assert.equal(existsSync(join(out, "plugin")), false, "a refused build wrote plugin/");
 }));
 
-test("the build writes hooks.json with the events, matchers and commands of the release settings, naming the plugin root", () => withBuild(({ work, out }) => {
+test("the build writes hooks.json with the events, matchers and commands of the release settings, naming the plugin root", () => withBuild(({ work, out, groupFile }) => {
   const { releaseFile, sha256 } = releaseFileOf(work);
-  buildRelease({ releaseFile, sha256, out });
+  buildRelease({ releaseFile, sha256, out, groupFile });
   const written = JSON.parse(readFileSync(join(out, "plugin", "hooks", "hooks.json"), "utf8"));
   const settings = JSON.parse(SETTINGS);
   assert.deepEqual(Object.keys(written.hooks), Object.keys(settings.hooks));
@@ -207,16 +222,76 @@ test("the build writes hooks.json with the events, matchers and commands of the 
   assert.equal(written.hooks.Stop[0].hooks[0].command, 'echo `# <#` >/dev/null; bash "${CLAUDE_PLUGIN_ROOT}/.claude/hooks/session-stop.sh"; exit $? #> ; exit 0');
 }));
 
-test("a hook command that names a project variable outside .claude/hooks/ refuses the build and writes no file", () => withBuild(({ work, out }) => {
+test("a hook command that names a project variable outside .claude/hooks/ refuses the build and writes no file", () => withBuild(({ work, out, groupFile }) => {
   const settings = SETTINGS.replace("/.claude/hooks/validate-commit.sh", "/scripts/validate-commit.sh");
   const { releaseFile, sha256 } = releaseFileOf(work, { files: { ".claude/settings.json": { content: settings, mode: 0o644 } } });
-  assert.throws(() => buildRelease({ releaseFile, sha256, out }), /PreToolUse: command names \$CLAUDE_PROJECT_DIR outside \.claude\/hooks\//);
+  assert.throws(() => buildRelease({ releaseFile, sha256, out, groupFile }), /PreToolUse: command names \$CLAUDE_PROJECT_DIR outside \.claude\/hooks\//);
   assert.equal(existsSync(join(out, "plugin")), false, "a refused build wrote plugin/");
 }));
 
-test("a hook command that names a file the release does not hold refuses the build and names the file", () => withBuild(({ work, out }) => {
+test("a hook command that names a file the release does not hold refuses the build and names the file", () => withBuild(({ work, out, groupFile }) => {
   const settings = SETTINGS.replace("session-stop.sh", "missing-stop.sh");
   const { releaseFile, sha256 } = releaseFileOf(work, { files: { ".claude/settings.json": { content: settings, mode: 0o644 } } });
-  assert.throws(() => buildRelease({ releaseFile, sha256, out }), /Stop: \.claude\/hooks\/missing-stop\.sh is not in the release/);
+  assert.throws(() => buildRelease({ releaseFile, sha256, out, groupFile }), /Stop: \.claude\/hooks\/missing-stop\.sh is not in the release/);
+  assert.equal(existsSync(join(out, "plugin")), false, "a refused build wrote plugin/");
+}));
+
+test("the build writes the director from CLAUDE.md, with each import line replaced by its file and the path rule applied", () => withBuild(({ work, out, groupFile }) => {
+  const { releaseFile, sha256 } = releaseFileOf(work, {
+    files: { "CLAUDE.md": { content: "# fixture master\n@.claude/docs/d.md\nRead `.claude/rules/r.md` first.\n", mode: 0o644 } },
+  });
+  buildRelease({ releaseFile, sha256, out, groupFile });
+  const director = readFileSync(join(out, "plugin", ".claude", "agents", "game-studios", "director.md"), "utf8");
+  assert.ok(director.startsWith("---\nname: director\n"), director);
+  assert.ok(director.includes("\n# fixture master\ndoc\n"), director);
+  assert.ok(director.includes("Read `$GAME_STUDIOS_PLUGIN/.claude/rules/r.md` first."), director);
+  assert.equal(director.split("\n").some((line) => line.startsWith("@")), false, director);
+}));
+
+test("the build copies the group source to maker/game-studios.js unchanged", () => withBuild(({ work, out, groupFile }) => {
+  const { releaseFile, sha256 } = releaseFileOf(work);
+  buildRelease({ releaseFile, sha256, out, groupFile });
+  assert.equal(readFileSync(join(out, "maker", "game-studios.js"), "utf8"), GROUP_FIXTURE);
+}));
+
+test("an agent file without a name in its frontmatter refuses the build and names the file", () => withBuild(({ work, out, groupFile }) => {
+  const { releaseFile, sha256 } = releaseFileOf(work, {
+    files: { ".claude/agents/x.md": { content: "---\ndescription: No name.\n---\n", mode: 0o600 } },
+  });
+  assert.throws(() => buildRelease({ releaseFile, sha256, out, groupFile }), /\.claude\/agents\/x\.md has no name in its frontmatter/);
+  assert.equal(existsSync(join(out, "plugin")), false, "a refused build wrote plugin/");
+}));
+
+test("an import that the release does not hold refuses the build and names the import", () => withBuild(({ work, out, groupFile }) => {
+  const { releaseFile, sha256 } = releaseFileOf(work, {
+    files: { "CLAUDE.md": { content: "@.claude/docs/missing.md\n", mode: 0o644 } },
+  });
+  assert.throws(() => buildRelease({ releaseFile, sha256, out, groupFile }), /import \.claude\/docs\/missing\.md of CLAUDE\.md is not in the release file/);
+  assert.equal(existsSync(join(out, "plugin")), false, "a refused build wrote plugin/");
+}));
+
+test("an import inside an imported file refuses the build and names that file", () => withBuild(({ work, out, groupFile }) => {
+  const { releaseFile, sha256 } = releaseFileOf(work, {
+    files: {
+      "CLAUDE.md": { content: "@.claude/docs/d.md\n", mode: 0o644 },
+      ".claude/docs/d.md": { content: "doc\n@.claude/docs/e.md\n", mode: 0o644 },
+    },
+  });
+  assert.throws(() => buildRelease({ releaseFile, sha256, out, groupFile }), /\.claude\/docs\/d\.md holds an import; nested imports are refused/);
+  assert.equal(existsSync(join(out, "plugin")), false, "a refused build wrote plugin/");
+}));
+
+test("an agent file that the group source does not list as a soul refuses the build and names the file", () => withBuild(({ work, out, groupFile }) => {
+  const { releaseFile, sha256 } = releaseFileOf(work, {
+    files: { ".claude/agents/new.md": { content: "---\nname: new\ndescription: New.\n---\n", mode: 0o600 } },
+  });
+  assert.throws(() => buildRelease({ releaseFile, sha256, out, groupFile }), /agent file \.claude\/agents\/new\.md is not a soul of the group source/);
+  assert.equal(existsSync(join(out, "plugin")), false, "a refused build wrote plugin/");
+}));
+
+test("a soul of the group source that the release does not hold refuses the build and names the soul", () => withBuild(({ work, out, groupFile }) => {
+  const { releaseFile, sha256 } = releaseFileOf(work);
+  writeFileSync(groupFile, GROUP_FIXTURE.replace("    ],", '      { "name": "y", "path": ".claude/agents/y.md" },\n    ],'));
+  assert.throws(() => buildRelease({ releaseFile, sha256, out, groupFile }), /soul y of the group source is not in the release file/);
   assert.equal(existsSync(join(out, "plugin")), false, "a refused build wrote plugin/");
 }));

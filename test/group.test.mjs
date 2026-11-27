@@ -1,0 +1,33 @@
+// Checks the group module and the director that the build writes into plugin/ (docs/group.md#group-object, docs/group.md#souls).
+// The module maker/game-studios.js imports nothing and its group() equals the json object of docs/group.md#group-object; the director
+// holds the release CLAUDE.md with its imports resolved. It reads the folders that `make build` writes, so it runs after the build.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import test from "node:test";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+test("maker/game-studios.js imports nothing", () => {
+  const source = readFileSync(join(ROOT, "maker", "game-studios.js"), "utf8");
+  assert.equal(/^\s*import\s/m.test(source), false, "maker/game-studios.js has an import");
+});
+
+test("group() equals the json object of docs/group.md#group-object", async () => {
+  const { group } = await import(pathToFileURL(join(ROOT, "maker", "game-studios.js")).href);
+  const lines = readFileSync(join(ROOT, "docs", "group.md"), "utf8").split("\n");
+  const start = lines.indexOf("## Group object");
+  const end = lines.indexOf("## Settings of the release");
+  const open = lines.indexOf("```json", start);
+  const close = lines.indexOf("```", open + 1);
+  assert.ok(start !== -1 && open > start && close > open && close < end, "docs/group.md#group-object holds no json block");
+  assert.deepEqual(group(), JSON.parse(lines.slice(open + 1, close).join("\n")));
+});
+
+test("the director holds the release CLAUDE.md with its imports resolved", () => {
+  const director = readFileSync(join(ROOT, "plugin", ".claude", "agents", "game-studios", "director.md"), "utf8");
+  assert.ok(director.startsWith("---\nname: director\n"), "director.md has no name in its frontmatter");
+  assert.equal(director.split("\n").some((line) => line.startsWith("@")), false, "an import line is left in director.md");
+  assert.ok(director.includes("# Directory Structure"), "the directory-structure import is not resolved");
+});

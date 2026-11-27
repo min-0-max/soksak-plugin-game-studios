@@ -51,8 +51,11 @@ test("each writer line of the release contains the path it writes", () => {
 });
 
 test("the folders of the group object are the folders of the table", () => {
-  const folders = sectionOf(group(), "Group object").find((line) => line.startsWith("- `folders`:"));
-  assert.ok(folders, "the group object has no folders line");
-  const listed = [...folders.slice(folders.indexOf(":") + 1).matchAll(/`([^`]+)`/g)].map((m) => m[1]);
-  assert.deepEqual(listed.sort(), rowsTable().map((row) => row.folder).sort());
+  // The group object is the json block of its section; its folders are the listed folders.
+  const section = sectionOf(group(), "Group object");
+  const start = section.indexOf("```json");
+  assert.notEqual(start, -1, "the group object has no json block");
+  const end = section.indexOf("```", start + 1);
+  const object = JSON.parse(section.slice(start + 1, end).join("\n"));
+  assert.deepEqual([...object.folders].sort(), rowsTable().map((row) => row.folder).sort());
 });
