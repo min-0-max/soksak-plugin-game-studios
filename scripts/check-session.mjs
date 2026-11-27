@@ -12,8 +12,6 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const SERVICE = "soksak-soul-check";
 const ERR_SECITEM_NOT_FOUND = 44; // the exit status of `security find-generic-password` when the item is missing
-// The request gives the answers to the questions that the director asks at the start, with the defaults that it proposes. The session
-// runs in print mode, which cannot take an answer, so a request that only asks for the brief ends after the first question.
 // sessionArgs returns the arguments of the live session: the director, the stream of its events with the hook events, and the maker
 // folder. acceptEdits is the permission mode of the accepted edits (the same as the gamedev check): the session writes into its disposable project.
 export function sessionArgs(maker) {
@@ -25,9 +23,12 @@ export function sessionArgs(maker) {
   ];
 }
 
-export const REQUEST = "Start a small 2D platformer in Godot: write the game brief. Answers to your questions: 1) core hook: option b, one unusual "
-  + "mechanic explored across levels; 2) scope: option a, game-jam size (one mechanic, about 5 levels); 3) look: low-res pixel art, cozy and calm; "
-  + "4) desktop, keyboard and gamepad; 5) GDScript; 6) workflow mode: minimal. I approve the draft: write design/game-brief.md without another question.";
+// The request starts the studio's own entry point, /start, which asks where the person is, and it gives the answers to the questions
+// that /start and the director ask, so a print-mode session needs no answer. The session runs in print mode.
+export const REQUEST = "/start I want to make a game: a small 2D platformer in Godot. Answers: 1) I have an idea, a 2D platformer; "
+  + "2) core hook: one unusual mechanic explored across levels, your default; 3) scope: game-jam size, one mechanic and about 5 levels; "
+  + "4) look: low-res pixel art, cozy and calm; 5) desktop, keyboard and gamepad; 6) GDScript; 7) workflow mode: minimal. "
+  + "I approve the draft: write design/game-brief.md without another question.";
 
 /** The token of the keychain item of service for account. A missing item throws the command that stores it. */
 export function readToken(service, account) {
