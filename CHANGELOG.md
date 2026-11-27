@@ -17,3 +17,4 @@
 - Adds `make check-session`, which runs one live director session with a model request in disposable folders and judges its transcript (T10, in progress).
 - `make check-session` resolves the paths of the session writes through their real paths, so a write reported under /private/var is judged inside the project (T10).
 - `make check-session` runs the director session with `--include-hook-events` and `--permission-mode acceptEdits` (T10).
+- `make check-session` allows only the Bash scripts of the maker folder, judges a denied Bash call as not run, and does not fail on a Stop hook cancelled at exit (T10).

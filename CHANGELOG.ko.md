@@ -17,3 +17,4 @@
 - `make check-session`을 추가한다. 일회용 폴더에서 model 요청을 하는 director 세션을 한 번 실행하고 그 transcript를 판정한다 (T10, 진행 중).
 - `make check-session`은 세션의 쓰기 경로를 실제 경로로 풀어서 판정한다. 그래서 /private/var로 보고된 쓰기도 프로젝트 안으로 판정된다 (T10).
 - `make check-session`은 director 세션을 `--include-hook-events`와 `--permission-mode acceptEdits`로 실행한다 (T10).
+- `make check-session`은 maker 폴더의 Bash script만 허용하고, 거부된 Bash 호출을 실행으로 보지 않으며, 종료 시 취소된 Stop hook을 실패로 보지 않는다 (T10).

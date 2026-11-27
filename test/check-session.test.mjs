@@ -35,10 +35,11 @@ const passing = () => ({
     {
       type: "assistant",
       message: { content: [
-        { type: "tool_use", name: "Bash", input: { command: 'bash "$GAME_STUDIOS_PLUGIN/.claude/scripts/project-state.sh" --root .' } },
+        { type: "tool_use", id: "t1", name: "Bash", input: { command: 'bash "$GAME_STUDIOS_PLUGIN/.claude/scripts/project-state.sh" --root .' } },
         { type: "tool_use", name: "Write", input: { file_path: "/work/project/design/game-brief.md" } },
       ] },
     },
+    { type: "result", permission_denials: [] },
   ],
   projectRoot: "/work/project",
   folders: ["design/", "production/", "docs/", "project.yaml"],
@@ -105,4 +106,27 @@ test("the session runs with hook events in its stream and accepted edits, and na
   assert.equal(args[args.indexOf("--agent") + 1], "director");
   assert.equal(args[args.indexOf("--plugin-dir") + 1], "/work/plugin");
   assert.equal(args[args.indexOf("--add-dir") + 1], "/work/plugin");
+});
+
+test("a Bash call of a studio script that the permission mode denied is not a script run", () => {
+  const input = passing();
+  input.events[5] = { type: "result", permission_denials: [{ tool_name: "Bash", tool_use_id: "t1" }] };
+  assert.ok(judgeSession(input).some((problem) => problem.includes("studio script")));
+});
+
+test("a cancelled Stop hook at the exit of the process is not a failed hook", () => {
+  const input = passing();
+  input.events.push({ type: "system", subtype: "hook_response", hook_event: "Stop", outcome: "cancelled", exit_code: 1 });
+  assert.deepEqual(judgeSession(input), []);
+});
+
+test("a cancelled PreToolUse hook is still a failed hook", () => {
+  const input = passing();
+  input.events[3] = { type: "system", subtype: "hook_response", hook_event: "PreToolUse", outcome: "cancelled", exit_code: 1 };
+  assert.ok(judgeSession(input).some((problem) => problem.includes("PreToolUse") && problem.includes("cancelled")));
+});
+
+test("the session allows only the scripts of the maker folder, and names the maker folder in the rule", () => {
+  const args = sessionArgs("/work/plugin");
+  assert.equal(args[args.indexOf("--allowedTools") + 1], "Bash(bash /work/plugin/.claude/scripts/*)");
 });

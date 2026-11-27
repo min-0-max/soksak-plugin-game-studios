@@ -13,12 +13,14 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 export const SERVICE = "soksak-soul-check";
 const ERR_SECITEM_NOT_FOUND = 44; // the exit status of `security find-generic-password` when the item is missing
 // sessionArgs returns the arguments of the live session: the director, the stream of its events with the hook events, and the maker
-// folder. acceptEdits is the permission mode of the accepted edits (the same as the gamedev check): the session writes into its disposable project.
+// folder. acceptEdits is the permission mode of the accepted edits (the same as the gamedev check): the session writes into its disposable
+// project. The one allow rule covers the scripts of the maker folder; a person approves every other Bash call in the app.
 export function sessionArgs(maker) {
   return [
     "-p", REQUEST, "--agent", "director",
     "--output-format", "stream-json", "--verbose", "--include-hook-events", "--max-turns", "40",
     "--permission-mode", "acceptEdits",
+    "--allowedTools", `Bash(bash ${maker}/.claude/scripts/*)`,
     "--plugin-dir", maker, "--add-dir", maker,
   ];
 }
@@ -95,7 +97,9 @@ export function inFolders(file, folders) {
 export function judgeSession({ status, events, projectRoot, folders, makerChanged }) {
   const problems = [];
   if (status !== 0) problems.push(`claude exited with status ${status}`);
-  for (const response of events.filter((event) => event.subtype === "hook_response")) {
+  // A Stop hook that is async ends cancelled when the process exits; that cancellation is not a failure of the hook.
+  const responses = events.filter((event) => event.subtype === "hook_response" && !(event.hook_event === "Stop" && event.outcome === "cancelled"));
+  for (const response of responses) {
     if (response.outcome !== "success" || response.exit_code !== 0) {
       problems.push(`a ${response.hook_event} hook ended with ${response.outcome}, exit status ${response.exit_code}`);
     }
@@ -103,7 +107,9 @@ export function judgeSession({ status, events, projectRoot, folders, makerChange
   const ran = events.filter((event) => event.subtype === "hook_response" && event.hook_event !== "SessionStart" && event.outcome === "success");
   if (ran.length === 0) problems.push("no hook other than SessionStart ran");
   const calls = events.filter((event) => event.type === "assistant").flatMap((event) => event.message.content.filter((part) => part.type === "tool_use"));
-  const scripts = calls.filter((call) => call.name === "Bash" && String(call.input.command).includes("$GAME_STUDIOS_PLUGIN/.claude/scripts/"));
+  // A Bash call that the permission mode denied did not run, so it is not a script run.
+  const denied = events.filter((event) => event.type === "result").flatMap((event) => event.permission_denials ?? []).map((denial) => denial.tool_use_id);
+  const scripts = calls.filter((call) => call.name === "Bash" && String(call.input.command).includes("$GAME_STUDIOS_PLUGIN/.claude/scripts/") && !denied.includes(call.id));
   if (scripts.length === 0) problems.push("the session ran no studio script of $GAME_STUDIOS_PLUGIN");
   const writes = calls.filter((call) => call.name === "Write" || call.name === "Edit").map((call) => projectPathOf(projectRoot, call.input.file_path));
   for (const file of writes) {
