@@ -11,12 +11,14 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { buildRelease, CLAUDE_FOLDERS } from "../scripts/build-release.mjs";
 
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+
 const TOP = "Claude-Code-Game-Studios-1.3.0";
 
 // The files of the fixture release, relative to its top folder, with their modes. The folders of CLAUDE_FOLDERS hold one file each;
 // unlisted/, settings.json and README.md are outside the copy list and must not be copied.
 const FIXTURE = {
-  ".claude/agents/x.md": { content: "---\nname: x\ndescription: Fixture agent.\n---\n", mode: 0o600 },
+  ".claude/agents/x.md": { content: "---\nname: x\ndescription: Fixture agent.\n---\nRun `bash .claude/scripts/run.sh` and keep `.claude/settings.local.json` local.\n", mode: 0o600 },
   ".claude/settings.json": { content: "{}\n", mode: 0o644 },
   ".claude/unlisted/y": { content: "not copied\n", mode: 0o644 },
   ".claude/skills/s/SKILL.md": { content: "---\nname: s\ndescription: Fixture skill.\n---\n", mode: 0o644 },
@@ -28,13 +30,16 @@ const FIXTURE = {
   ".claude/hooks/h.sh": { content: "#!/bin/sh\n", mode: 0o755 },
   "LICENSE": { content: "fixture MIT license of the upstream\n", mode: 0o644 },
   "README.md": { content: "# fixture\n", mode: 0o644 },
+  "CLAUDE.md": { content: "# fixture master instructions\n", mode: 0o644 },
 };
 
 // Writes the fixture under one top folder, packs it as the codeload release file holds it, and returns the file with its sha256.
-function releaseFileOf(work, omit = []) {
+// files replaces the content and mode of a fixture file; omit drops the files of the named .claude/ folders.
+function releaseFileOf(work, { omit = [], files = {} } = {}) {
   const parent = join(work, "src");
   const top = join(parent, TOP);
-  for (const [path, { content, mode }] of Object.entries(FIXTURE)) {
+  const entries = { ...FIXTURE, ...files };
+  for (const [path, { content, mode }] of Object.entries(entries)) {
     if (omit.some((folder) => path.startsWith(`.claude/${folder}/`))) continue;
     const file = join(top, path);
     mkdirSync(dirname(file), { recursive: true });
@@ -102,7 +107,12 @@ test("a correct release file copies the listed folders of .claude/ and LICENSE, 
   for (const path of expected) {
     const copied = join(out, "plugin", path);
     const source = join(work, "src", TOP, path);
-    assert.deepEqual(readFileSync(copied), readFileSync(source), `${path} content`);
+    // A file with a .claude/ reference is rewritten by the path rules; the path tests below check its content.
+    if (readFileSync(source, "utf8").includes(".claude/")) {
+      assert.ok(existsSync(copied), `${path} was not copied`);
+    } else {
+      assert.deepEqual(readFileSync(copied), readFileSync(source), `${path} content`);
+    }
     assert.equal(statSync(copied).mode & 0o777, statSync(source).mode & 0o777, `${path} mode`);
   }
   assert.equal(existsSync(join(out, "plugin", ".claude", "unlisted")), false, "unlisted/ was copied");
@@ -111,7 +121,7 @@ test("a correct release file copies the listed folders of .claude/ and LICENSE, 
 }));
 
 test("a release file without one of the listed folders is refused, names the folder, and writes no file", () => withBuild(({ work, out }) => {
-  const { releaseFile, sha256 } = releaseFileOf(work, ["engines"]);
+  const { releaseFile, sha256 } = releaseFileOf(work, { omit: ["engines"] });
   assert.throws(() => buildRelease({ releaseFile, sha256, out }), /holds no \.claude\/engines folder/);
   assert.equal(existsSync(join(out, "plugin")), false, "a refused build wrote plugin/");
 }));
@@ -127,3 +137,27 @@ test("the build removes the plugin folder of an earlier build, so no stale file 
 test("the listed folders are the eight folders of the first build, until T3 decides the final list", () => {
   assert.deepEqual(CLAUDE_FOLDERS, ["agents", "skills", "rules", "docs", "scripts", "engines", "genres", "hooks"]);
 });
+
+test("a maker reference is rewritten to the plugin variable, and a project reference is kept", () => withBuild(({ work, out }) => {
+  const { releaseFile, sha256 } = releaseFileOf(work);
+  buildRelease({ releaseFile, sha256, out });
+  const text = readFileSync(join(out, "plugin", ".claude", "agents", "x.md"), "utf8");
+  assert.ok(text.includes("Run `bash $GAME_STUDIOS_PLUGIN/.claude/scripts/run.sh`"), text);
+  assert.ok(text.includes("keep `.claude/settings.local.json` local."), text);
+}));
+
+test("an unclassified .claude/ reference refuses the build, names the file, the line and the path, and writes no file", () => withBuild(({ work, out }) => {
+  const { releaseFile, sha256 } = releaseFileOf(work, {
+    files: { ".claude/rules/r.md": { content: "rule\n\nRead `.claude/unknown/q.md` first.\n", mode: 0o644 } },
+  });
+  assert.throws(() => buildRelease({ releaseFile, sha256, out }), /\.claude\/rules\/r\.md:3: unclassified path \.claude\/unknown\/q\.md/);
+  assert.equal(existsSync(join(out, "plugin")), false, "a refused build wrote plugin/");
+}));
+
+test("a rule whose count differs from the release refuses the build and names the rule", () => withBuild(({ work, out }) => {
+  const { releaseFile, sha256 } = releaseFileOf(work);
+  const config = JSON.parse(readFileSync(join(ROOT, "scripts", "paths.json"), "utf8"));
+  const rules = config.rules.map((rule) => (rule.folder === "rules" && rule.kind === "maker" ? { ...rule, count: 999 } : rule));
+  assert.throws(() => buildRelease({ releaseFile, sha256, out, config: { ...config, rules }, verifyCounts: true }), /rule rules: paths\.json counts 999, the release holds \d+/);
+  assert.equal(existsSync(join(out, "plugin")), false, "a refused build wrote plugin/");
+}));

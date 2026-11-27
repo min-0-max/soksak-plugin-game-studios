@@ -8,7 +8,7 @@ game-studios group은 이 plugin이 agents plugin의 확장 지점 `agents.maker
 
 release build `scripts/build-release.mjs`(`make build`)는 `release/upstream.json`의 pin을 읽고, sha256이 pin과 다른 release 파일을 거부한다. 다른 것을 바꾸기 전에 다음을 쓴다.
 
-- `plugin/.claude/`: release `.claude/` 중 혼이 읽거나 실행하는 폴더. `agents`, `skills`, `rules`, `docs`, `scripts`, `engines`, `genres`, `hooks`, 그리고 본문이 가리키는 다른 폴더다(checklist T3이 release에서 나열한다).
+- `plugin/.claude/`: release `.claude/` 중 혼이 읽거나 실행하는 폴더. `agents`, `skills`, `rules`, `docs`, `scripts`, `engines`, `genres`, `hooks`다. 이는 [프로젝트 기준 경로](#프로젝트-기준-경로)의 메이커 규칙이다.
 - `plugin/hooks/hooks.json`: release `.claude/settings.json`의 hook. `--plugin-dir`가 등록하며, 각 명령은 `$CLAUDE_PROJECT_DIR/.claude/hooks/<file>` 대신 `${CLAUDE_PLUGIN_ROOT}/.claude/hooks/<file>`을 가리킨다.
 - `plugin/.claude/agents/game-studios/director.md`: 이 저장소가 release `CLAUDE.md`로 쓰는 director 혼([혼](#혼) 참고).
 - `plugin/LICENSE`: release의 라이선스.
@@ -18,7 +18,25 @@ release build `scripts/build-release.mjs`(`make build`)는 `release/upstream.jso
 
 ## 프로젝트 기준 경로
 
-release는 프로젝트에 복사해 쓰도록 만들어졌다. 본문과 script는 249개 파일에서 `.claude/` 아래 경로 1,332개를 가리키고(예: `bash .claude/scripts/project-state.sh`), 프로젝트 폴더에서 실행된다. 그런데 메이커 폴더는 프로젝트에 없다. build는 메이커 폴더의 파일을 가리키는 각 경로를 `$GAME_STUDIOS_PLUGIN/.claude/...`로 바꾼다. `GAME_STUDIOS_PLUGIN`은 group 변수 `{plugin}`이다. 스튜디오가 프로젝트에 쓰는 파일을 가리키는 경로는 바꾸지 않는다. 각 변경은 `scripts/paths.json`의 규칙 하나를 따르며, 규칙은 폴더, 이유, 개수를 적는다. 어떤 규칙으로도 분류되지 않는 `.claude/` 경로가 있으면 build가 release를 거부한다. 그래서 새 upstream 경로는 배포 전에 결정된다. release의 나머지 바이트는 바꾸지 않는다.
+release는 프로젝트에 복사해 쓰도록 만들어졌다. 본문과 script는 249개 파일에서 `.claude/` 아래 경로 1,332개를 가리키고(예: `bash .claude/scripts/project-state.sh`), 프로젝트 폴더에서 실행된다. 그런데 메이커 폴더는 프로젝트에 없다. build는 메이커 폴더의 파일을 가리키는 각 경로를 `$GAME_STUDIOS_PLUGIN/.claude/...`로 바꾼다. `GAME_STUDIOS_PLUGIN`은 group 변수 `{plugin}`이다. 스튜디오가 프로젝트에 쓰는 파일을 가리키는 경로는 바꾸지 않는다. release의 나머지 바이트는 바꾸지 않는다. 아래의 프로젝트 루트 접두어 제거만 예외다.
+
+규칙은 `scripts/paths.json`의 순서 있는 목록 `rules`다. 규칙은 `file`(release 경로), `before`(`.claude/` 바로 앞의 문자열) 또는 `folder`(`.claude/` 뒤의 경로)로 맞춘다. 처음 맞는 규칙이 결정한다. `kind`는 `maker`(copy된 파일에서 바꾼다) 또는 `project`(그대로 둔다)다. `count`는 고정된 release가 그 규칙에 가진 참조 수이며, 다르면 build가 release를 거부한다. 어떤 규칙에도 맞지 않는 참조는 파일, 줄, 경로와 함께 build를 거부한다. `$ROOT/`, `$CLAUDE_PROJECT_DIR/`, `${CLAUDE_PROJECT_DIR}/` 뒤의 메이커 참조는 그 접두어를 제거한다. 메이커 파일은 `$GAME_STUDIOS_PLUGIN`으로 찾기 때문이다.
+
+고정된 release의 분류는 그 원천에 따른다.
+
+- `docs/technical-preferences.md`는 `project`다. `/setup-engine`이 프로젝트에 쓰고(`.claude/skills/setup-engine/references/5-technical-preferences.md:17`), `yaml-helper.sh`가 프로젝트 루트에서 읽는다(`.claude/hooks/yaml-helper.sh:1533`, `:2020`). release는 같은 경로에 template을 담지만 그렇다.
+- `.claude/agent-memory/`는 `project`다. agent가 프로젝트에 쓰고, 규칙 파일이 배포되지 않는다고 적는다(`.claude/rules/agent-memory.md`).
+- `.claude/settings.json`과 `.claude/statusline.sh`는 `project`다. build가 복사하지 않는다. hook 등록(checklist T4)과 status line(checklist T7)이 읽는다.
+- `allowed-tools`의 `*/.claude/skills/...` glob은 유지한다. glob은 설치 위치와 무관하게 skill과 맞고, 바꾸면 아무것과도 맞지 않는다.
+- `CLAUDE.md`의 `@` import는 `maker` 참조지만 `CLAUDE.md`를 복사하지 않으므로 build가 바꾸지 않는다. director build(checklist T6)가 이를 해석하고 `director.md`에 같은 변경을 적용한다.
+- `production/`과 bare `.claude/`는 프로젝트 자신의 폴더를 가리키며, 주석도 그렇게 적는다. 유지한다.
+
+열린 결정은 어떤 변경도 맞지 않아서 그대로 둔다.
+
+- `.claude/engines/web/scaffold/playwright.config.ts`는 `.claude/scripts/page-shot.sh`를 가리킨다. `web-scaffold.sh`가 이 파일을 프로젝트에 복사하는데, plugin 모델에서 그 script는 프로젝트에 없다.
+- `res://.claude/scripts/godot-parse-check.gd`(`.claude/skills/dev-story/SKILL.md:232`, `.claude/skills/setup-engine/references/5.5-project-yaml.md:264`): Godot는 `res://`를 프로젝트 안에서만 푼다.
+- `.claude/docs/hooks-reference/pre-commit-code-quality.md:24`는 `$(git rev-parse --show-toplevel)`에서 `yaml-helper.sh`를 읽는다. 프로젝트의 git hook이다.
+- 바뀐 script가 실행되는 환경에는 `$GAME_STUDIOS_PLUGIN`이 설정되어야 한다. `agent-check.sh`와 `artifact-check.sh`가 바뀐 뒤 이를 읽는다. 이를 실행하는 session과 hook은 checklist T9와 T10이 검증한다.
 
 ## 혼
 

@@ -8,7 +8,7 @@ The game-studios group is the maker group that this plugin contributes to the ex
 
 The release build `scripts/build-release.mjs` (`make build`) reads the pin of `release/upstream.json`, refuses a release file whose sha256 differs from the pin, and writes before anything else is changed:
 
-- `plugin/.claude/` with the folders of the release `.claude/` that the souls read or run: `agents`, `skills`, `rules`, `docs`, `scripts`, `engines`, `genres`, `hooks` and the other folders that the texts name (checklist T3 lists them from the release).
+- `plugin/.claude/` with the folders of the release `.claude/` that the souls read or run: `agents`, `skills`, `rules`, `docs`, `scripts`, `engines`, `genres` and `hooks`, the maker rules of [project-relative paths](#project-relative-paths).
 - `plugin/hooks/hooks.json`, the hooks of the release `.claude/settings.json`, registered by `--plugin-dir`, with each command naming `${CLAUDE_PLUGIN_ROOT}/.claude/hooks/<file>` instead of `$CLAUDE_PROJECT_DIR/.claude/hooks/<file>`.
 - `plugin/.claude/agents/game-studios/director.md`, the director soul, written by this repository from the release `CLAUDE.md` (see [souls](#souls)).
 - `plugin/LICENSE`, the license of the release.
@@ -18,7 +18,25 @@ No file of the maker folder is written into a project.
 
 ## Project-relative paths
 
-The release is made to be copied into the project: its texts and scripts name 1,332 paths under `.claude/` in 249 files, such as `bash .claude/scripts/project-state.sh`, and they run from the project folder, where the maker folder is not. The build rewrites each path that names a file of the maker folder to `$GAME_STUDIOS_PLUGIN/.claude/...`, where `GAME_STUDIOS_PLUGIN` is the group variable `{plugin}`. A path that names a file the studio writes into the project stays unchanged. Each rewrite follows one rule of `scripts/paths.json`, which names the folder, the reason and the count; the build refuses a release that has a `.claude/` path that no rule classifies, so a new upstream path is decided before it ships. Every other byte of the release is unchanged.
+The release is made to be copied into the project: its texts and scripts name 1,332 paths under `.claude/` in 249 files, such as `bash .claude/scripts/project-state.sh`, and they run from the project folder, where the maker folder is not. The build rewrites each path that names a file of the maker folder to `$GAME_STUDIOS_PLUGIN/.claude/...`, where `GAME_STUDIOS_PLUGIN` is the group variable `{plugin}`. A path that names a file the studio writes into the project stays unchanged. Every other byte of the release is unchanged, except the dropped project-root prefix described below.
+
+The rules are the ordered list `rules` of `scripts/paths.json`. A rule matches by `file` (a release path), by `before` (the text right before `.claude/`) or by `folder` (the path after `.claude/`); the first matching rule decides. `kind` is `maker` (the reference is rewritten in the copied files) or `project` (the reference is kept). `count` is the number of references that the pinned release holds for the rule, and the build refuses a release that differs from it. A reference that no rule matches refuses the build with its file, line and path. A maker reference that follows `$ROOT/`, `$CLAUDE_PROJECT_DIR/` or `${CLAUDE_PROJECT_DIR}/` drops that prefix, because the maker file is found through `$GAME_STUDIOS_PLUGIN`.
+
+The classification of the pinned release, from its sources:
+
+- `docs/technical-preferences.md` is `project`: `/setup-engine` writes it into the project (`.claude/skills/setup-engine/references/5-technical-preferences.md:17`), and `yaml-helper.sh` reads it from the project root (`.claude/hooks/yaml-helper.sh:1533`, `:2020`), although the release ships a template at the same path.
+- `.claude/agent-memory/` is `project`: the agents write it into the project, and its rule file states that it never ships (`.claude/rules/agent-memory.md`).
+- `.claude/settings.json` and `.claude/statusline.sh` are `project`: the build does not copy them. The hook registration (checklist T4) and the status line (checklist T7) read them.
+- The `*/.claude/skills/...` globs of `allowed-tools` are kept: the glob matches the skill at any install location, and a rewrite would make the glob match nothing.
+- The `@` imports of `CLAUDE.md` are `maker` references, but `CLAUDE.md` is not copied, so the build does not rewrite them. The director build (checklist T6) resolves them and applies the same rewrite to `director.md`.
+- `production/` and the bare `.claude/` name the project's own folders, and comments name them; they are kept.
+
+Open decisions, kept unchanged because no rewrite is correct for them:
+
+- `.claude/engines/web/scaffold/playwright.config.ts` names `.claude/scripts/page-shot.sh`. `web-scaffold.sh` copies this file into the project, where the script does not exist under the plugin model.
+- `res://.claude/scripts/godot-parse-check.gd` (`.claude/skills/dev-story/SKILL.md:232`, `.claude/skills/setup-engine/references/5.5-project-yaml.md:264`): Godot resolves `res://` inside the project only.
+- `.claude/docs/hooks-reference/pre-commit-code-quality.md:24` sources `yaml-helper.sh` from `$(git rev-parse --show-toplevel)`, which is a project git hook.
+- `$GAME_STUDIOS_PLUGIN` must be set in the environment of the rewritten scripts. `agent-check.sh` and `artifact-check.sh` read it after the rewrite; the sessions and hooks that run them are verified by checklist T9 and T10.
 
 ## Souls
 
