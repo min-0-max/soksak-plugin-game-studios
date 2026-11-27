@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { judgeSession, readToken } from "../scripts/check-session.mjs";
+import { judgeSession, readToken, sessionArgs } from "../scripts/check-session.mjs";
 
 test("the session check refuses a missing keychain item and names the command that stores the token", () => {
   const service = `soksak-game-studios-missing-${randomUUID()}`;
@@ -96,4 +96,13 @@ test("a write that the session reports under the real path of the project is ins
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("the session runs with hook events in its stream and accepted edits, and names the director", () => {
+  const args = sessionArgs("/work/plugin");
+  assert.ok(args.includes("--include-hook-events"), "the stream holds no hook events");
+  assert.equal(args[args.indexOf("--permission-mode") + 1], "acceptEdits");
+  assert.equal(args[args.indexOf("--agent") + 1], "director");
+  assert.equal(args[args.indexOf("--plugin-dir") + 1], "/work/plugin");
+  assert.equal(args[args.indexOf("--add-dir") + 1], "/work/plugin");
 });

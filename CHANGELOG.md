@@ -16,3 +16,4 @@
 - Adds `make check-init`, which runs an isolated session of the maker folder with no model request and checks its init event, the SessionStart hooks, the group variable in the hook process and the unchanged folders (T9).
 - Adds `make check-session`, which runs one live director session with a model request in disposable folders and judges its transcript (T10, in progress).
 - `make check-session` resolves the paths of the session writes through their real paths, so a write reported under /private/var is judged inside the project (T10).
+- `make check-session` runs the director session with `--include-hook-events` and `--permission-mode acceptEdits` (T10).

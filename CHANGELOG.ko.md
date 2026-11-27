@@ -16,3 +16,4 @@
 - `make check-init`을 추가한다. model 요청 없이 메이커 폴더의 격리 세션을 실행하고, init 이벤트, SessionStart hook, hook 프로세스의 group 변수, 변하지 않은 폴더를 검사한다 (T9).
 - `make check-session`을 추가한다. 일회용 폴더에서 model 요청을 하는 director 세션을 한 번 실행하고 그 transcript를 판정한다 (T10, 진행 중).
 - `make check-session`은 세션의 쓰기 경로를 실제 경로로 풀어서 판정한다. 그래서 /private/var로 보고된 쓰기도 프로젝트 안으로 판정된다 (T10).
+- `make check-session`은 director 세션을 `--include-hook-events`와 `--permission-mode acceptEdits`로 실행한다 (T10).

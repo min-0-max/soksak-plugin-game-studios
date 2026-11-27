@@ -14,6 +14,17 @@ export const SERVICE = "soksak-soul-check";
 const ERR_SECITEM_NOT_FOUND = 44; // the exit status of `security find-generic-password` when the item is missing
 // The request gives the answers to the questions that the director asks at the start, with the defaults that it proposes. The session
 // runs in print mode, which cannot take an answer, so a request that only asks for the brief ends after the first question.
+// sessionArgs returns the arguments of the live session: the director, the stream of its events with the hook events, and the maker
+// folder. acceptEdits is the permission mode of the accepted edits (the same as the gamedev check): the session writes into its disposable project.
+export function sessionArgs(maker) {
+  return [
+    "-p", REQUEST, "--agent", "director",
+    "--output-format", "stream-json", "--verbose", "--include-hook-events", "--max-turns", "40",
+    "--permission-mode", "acceptEdits",
+    "--plugin-dir", maker, "--add-dir", maker,
+  ];
+}
+
 export const REQUEST = "Start a small 2D platformer in Godot: write the game brief. Answers to your questions: 1) core hook: option b, one unusual "
   + "mechanic explored across levels; 2) scope: option a, game-jam size (one mechanic, about 5 levels); 3) look: low-res pixel art, cozy and calm; "
   + "4) desktop, keyboard and gamepad; 5) GDScript; 6) workflow mode: minimal. I approve the draft: write design/game-brief.md without another question.";
@@ -118,11 +129,7 @@ async function runCheck() {
     const project = join(sandbox, "project");
     for (const folder of [home, config, project]) mkdirSync(folder, { recursive: true });
 
-    const run = spawnSync("claude", [
-      "-p", REQUEST, "--agent", "director",
-      "--output-format", "stream-json", "--verbose", "--max-turns", "40",
-      "--plugin-dir", maker, "--add-dir", maker,
-    ], {
+    const run = spawnSync("claude", sessionArgs(maker), {
       cwd: project,
       env: { PATH: process.env.PATH, HOME: home, CLAUDE_CONFIG_DIR: config, CLAUDE_CODE_OAUTH_TOKEN: token, GAME_STUDIOS_PLUGIN: maker },
       encoding: "utf8",
