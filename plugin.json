@@ -2,6 +2,7 @@
   "id": "game-studios",
   "name": "game-studios",
   "description": "The agents, skills, rules and hooks of Claude Code Game Studios as a maker group of the agents plugin.",
+  "maker": "soksak",
   "dependencies": {
     "@soksak/plugin-agents": ">=0.0.5"
   },
