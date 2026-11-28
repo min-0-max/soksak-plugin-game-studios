@@ -4,6 +4,7 @@
 
 ## 0.0.1
 
+- T12: The window check `e2e/game-studios-listing.test.mjs` and `make check-app` install the plugins from releases into a disposable configuration directory and check that the souls section of agents lists the group game-studios with director as its leader; `@soksak/window-check` is a development dependency.
 - F1250-6: `plugin.json` declares `maker` as `soksak`, the publisher of the release organisation.
 - Moves the notes to `.game-studios/memory/<agent>/`, removes the `memory:` field of the 17 agents, and writes the Technology Stack to the technical preferences: the CLAUDE.md and .gitignore writers are removed (T14).
 - Moves the project file and the technical preferences into `.game-studios/`: the build rewrites their names in the release texts by the `relocations` of `scripts/paths.json`, and the group object lists `.game-studios/` instead of the files `project.yaml`, `CLAUDE.md` and `.gitignore` (T14).

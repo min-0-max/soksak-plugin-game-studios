@@ -4,6 +4,7 @@
 
 ## 0.0.1
 
+- T12: window check `e2e/game-studios-listing.test.mjs`와 `make check-app`이 plugin을 release에서 일회용 configuration directory에 설치하고, agents의 혼 section이 group game-studios를 director를 leader로 나열하는지 검사한다. `@soksak/window-check`는 development dependency이다.
 - F1250-6: `plugin.json`이 `maker`를 `soksak`으로 선언한다. 배포 조직의 publisher다.
 - agent 17개의 `memory:` 필드를 지우고 notes를 `.game-studios/memory/<agent>/`에 둔다. Technology Stack은 technical preferences에 쓰고, CLAUDE.md와 .gitignore writer는 제거한다 (T14).
 - project 파일과 technical preferences를 `.game-studios/`로 옮긴다. build가 `scripts/paths.json`의 `relocations`로 배포 텍스트의 이름을 바꾸고, group object는 `project.yaml`, `CLAUDE.md`, `.gitignore` 파일 대신 `.game-studios/`를 나열한다 (T14).
