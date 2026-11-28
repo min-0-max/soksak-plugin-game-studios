@@ -8,7 +8,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/min-0-max/soksak-plugin-game-studios.git"
+    "url": "https://github.com/min-0-max/soksak-plugin-game-studios"
   },
   "engines": {
     "soksak": "^0.0.41"

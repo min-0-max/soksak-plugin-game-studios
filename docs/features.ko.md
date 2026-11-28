@@ -4,6 +4,7 @@
 
 이 저장소의 checklist다. 상태는 `[ ]` 대기, `[~]` 진행, `[o]` 완료, `[!]` 보류, `[-]` 닫힘이다. 각 항목은 입력, 동작, 기대 결과를 적고, 완료한 항목의 결과는 Red와 Green 증거를 적는다.
 
+- [o] T16 — P1: package.json의 repository 필드는 registry가 요구하는 https 주소 https://github.com/min-0-max/soksak-plugin-game-studios로 저장소를 적는다. 입력: 필드가 npm 형식 git+https://github.com/min-0-max/soksak-plugin-game-studios.git였다. 동작: 필드는 https://github.com/min-0-max/soksak-plugin-game-studios를 담는다. 검증: make check 통과.
 - [o] F1250-6 — P1, core F1250을 따른다: `plugin.json`은 publisher `maker`를 `soksak`으로 선언한다. core plugin reader가 이를 요구한다. Red: 현재 core의 `validateManifest`가 HEAD의 manifest를 `plugin game-studios: maker is required`로 거부했다. Green: 변환된 manifest가 `validateManifest`를 통과한다.
 - [o] T1 — P0: 저장소는 manifest, package 선언, Claude Code Game Studios release `v1.3.0`의 pin(tag, commit, codeload release 파일, sha256), group 설계(`docs/group.md`), 원천(`docs/spec/sources.md`), 이 checklist를 담는다. 결과: `make check`가 통과한다.
 - [o] T2 — P0: release build는 pin을 확인하고 release를 복사한다. 입력: pin한 release 파일, 또는 test의 upstream 구조 fixture release 파일. 기대: sha256이 pin과 다른 release 파일은 무엇을 풀기 전에 거부하고, 거부한 build는 파일을 쓰지 않는다. T3이 나열한 `.claude/` 폴더와 `LICENSE`를 mode와 함께 복사한다. release의 그 밖의 것은 복사하지 않는다. fixture로 Red를 먼저 본다. 결과: Red: `scripts/build-release.mjs`가 없을 때 `node --test test/`가 그 파일의 `ERR_MODULE_NOT_FOUND`로 실패했다. Green: `node --test test/`가 5개 test를 모두 통과했고, `pnpm test`가 실제 pin fetch로 exit 0을 냈다(sha256 일치).

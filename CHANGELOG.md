@@ -2,6 +2,10 @@
 
 [한국어](CHANGELOG.ko.md)
 
+## Unreleased
+
+- T16: The package.json repository field is https://github.com/min-0-max/soksak-plugin-game-studios, the form that the registry requires.
+
 ## 0.0.1
 
 - T12: The window check `e2e/game-studios-listing.test.mjs` and `make check-app` install the plugins from releases into a disposable configuration directory and check that the souls section of agents lists the group game-studios with director as its leader; `@soksak/window-check` is a development dependency.

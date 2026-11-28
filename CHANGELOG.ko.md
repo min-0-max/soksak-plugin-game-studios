@@ -2,6 +2,10 @@
 
 [English](CHANGELOG.md)
 
+## Unreleased
+
+- T16: package.json의 repository 필드는 registry가 요구하는 https://github.com/min-0-max/soksak-plugin-game-studios 형식이다.
+
 ## 0.0.1
 
 - T12: window check `e2e/game-studios-listing.test.mjs`와 `make check-app`이 plugin을 release에서 일회용 configuration directory에 설치하고, agents의 혼 section이 group game-studios를 director를 leader로 나열하는지 검사한다. `@soksak/window-check`는 development dependency이다.
