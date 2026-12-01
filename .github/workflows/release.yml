@@ -1,4 +1,5 @@
 name: release
+# build-machine: skip smoke reason=a plugin runs only inside the application; the core window checks start it
 
 # A push to main runs the checks once (ci.yml), and the release gate releases the version that package.json declares when
 # the remote has no tag of it (core docs/spec/plugins.md).

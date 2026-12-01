@@ -5,6 +5,7 @@
 ## Unreleased
 
 - T16: The package.json repository field is https://github.com/min-0-max/soksak-plugin-game-studios, the form that the registry requires.
+- T11: The CI and release workflows carry the build-machine comment lines of the gamedev plugin, which name the build and smoke jobs as skipped.
 
 ## 0.0.1
 

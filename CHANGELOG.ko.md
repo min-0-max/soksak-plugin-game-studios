@@ -5,6 +5,7 @@
 ## Unreleased
 
 - T16: package.json의 repository 필드는 registry가 요구하는 https://github.com/min-0-max/soksak-plugin-game-studios 형식이다.
+- T11: CI와 release workflow에 gamedev plugin의 build-machine 주석 줄을 두었다. 이 줄은 build와 smoke job을 건너뛰도록 표시한다.
 
 ## 0.0.1
 
