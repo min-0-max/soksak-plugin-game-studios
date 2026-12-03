@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- T11: Version 0.0.1 is released.
 - T18: The pre-push hook checks every commit of the first push, when the checkout has no `origin/main`.
 - T15-1: `@soksak/plugin-api` and `@soksak/window-check` come from core v0.0.61, which ships the maker requirement.
 - T17: The engines range of package.json is `^0.0.61`, the first core release that reads the `maker` member of plugin.json; core 0.0.60 refuses that member.
