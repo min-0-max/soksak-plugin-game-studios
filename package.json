@@ -11,7 +11,7 @@
     "url": "https://github.com/min-0-max/soksak-plugin-game-studios"
   },
   "engines": {
-    "soksak": "^0.0.41"
+    "soksak": "^0.0.61"
   },
   "files": [
     "plugin.json",
@@ -25,8 +25,8 @@
   },
   "devDependencies": {
     "@soksak/kit": "https://github.com/soksak-app/kit/releases/download/v0.0.14/soksak-kit-0.0.14.tgz",
-    "@soksak/plugin-api": "git+https://github.com/soksak-app/core.git#v0.0.60&path:/packages/plugin-api",
-    "@soksak/window-check": "https://github.com/soksak-app/core/releases/download/v0.0.60/soksak-window-check-0.0.60.tgz",
+    "@soksak/plugin-api": "https://github.com/soksak-app/core/releases/download/v0.0.61/soksak-plugin-api-0.0.61.tgz",
+    "@soksak/window-check": "https://github.com/soksak-app/core/releases/download/v0.0.61/soksak-window-check-0.0.61.tgz",
     "yaml": "2.9.1"
   }
 }

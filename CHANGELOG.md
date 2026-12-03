@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- T15-1: `@soksak/plugin-api` and `@soksak/window-check` come from core v0.0.61, which ships the maker requirement.
+- T17: The engines range of package.json is `^0.0.61`, the first core release that reads the `maker` member of plugin.json; core 0.0.60 refuses that member.
 - T16: The package.json repository field is https://github.com/min-0-max/soksak-plugin-game-studios, the form that the registry requires.
 - T11: The CI and release workflows carry the build-machine comment lines of the gamedev plugin, which name the build and smoke jobs as skipped.
 
