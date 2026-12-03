@@ -5,6 +5,10 @@ root=$(git rev-parse --show-toplevel) || exit 1
 zero=0000000000000000000000000000000000000000
 while read -r local_ref local_sha remote_ref remote_sha; do
   [ "$local_sha" = "$zero" ] && continue
-  if [ "$remote_sha" = "$zero" ]; then base=origin/main; else base=$remote_sha; fi
-  make -C "$root" check-push RANGE="$base..$local_sha" </dev/null || exit 1
+  # A new remote ref publishes every commit that origin/main does not hold; the first push of a repository has no origin/main, so
+  # it publishes every commit of the ref.
+  if [ "$remote_sha" != "$zero" ]; then range="$remote_sha..$local_sha"
+  elif git rev-parse --verify -q origin/main >/dev/null; then range="origin/main..$local_sha"
+  else range="$local_sha"; fi
+  make -C "$root" check-push RANGE="$range" </dev/null || exit 1
 done

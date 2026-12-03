@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- T18: checkout에 `origin/main`이 없는 첫 push에서 pre-push hook이 모든 commit을 검사한다.
 - T15-1: `@soksak/plugin-api`와 `@soksak/window-check`는 maker 요구를 담은 core v0.0.61에서 온다.
 - T17: package.json의 engines 범위는 `^0.0.61`이다. plugin.json의 `maker` 멤버를 읽는 첫 core release이며, core 0.0.60은 그 멤버를 거부한다.
 - T16: package.json의 repository 필드는 registry가 요구하는 https://github.com/min-0-max/soksak-plugin-game-studios 형식이다.

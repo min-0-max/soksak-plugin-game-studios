@@ -4,6 +4,7 @@
 
 이 저장소의 checklist다. 상태는 `[ ]` 대기, `[~]` 진행, `[o]` 완료, `[!]` 보류, `[-]` 닫힘이다. 각 항목은 입력, 동작, 기대 결과를 적고, 완료한 항목의 결과는 Red와 Green 증거를 적는다.
 
+- [o] T18 — P1: pre-push hook이 저장소의 첫 push를 검사한다. 입력: 빈 원격 저장소로의 `git push -u origin main`. 동작: hook이 범위 `origin/main..<sha>`를 검사했고, checkout에는 첫 push 전에 `origin/main`이 없으므로 `sok-check commits`가 `unknown revision`으로 실패했다. 기대: 새 원격 ref는 `origin/main`에 없는 commit을 검사하고, `origin/main`이 없으면 ref의 모든 commit을 검사한다. Red: push가 `check-push`에서 실패했다. Green: 첫 push의 zero 원격 sha로 hook이 통과하고, `sok-check commits`와 `sok-check docs --range`가 모든 commit을 검사한다.
 - [o] T17 — P0: package.json의 `engines.soksak` 범위는 `^0.0.61`이다. 입력: 범위 `^0.0.41`. 동작: core 0.0.60은 표에 없는 manifest 멤버를 가진 manifest를 거부한다(core v0.0.60의 멤버 표, docs/spec/plugins.md). 따라서 plugin.json이 선언한 `maker`를 거부한다. 0.0.61이 `maker`를 읽는 첫 core이므로 범위는 거기서 시작한다. 결과: T15-1의 pin과 함께 `make test`(시험 80개)와 `make check`가 통과한다.
 - [o] T16 — P1: package.json의 repository 필드는 registry가 요구하는 https 주소 https://github.com/min-0-max/soksak-plugin-game-studios로 저장소를 적는다. 입력: 필드가 npm 형식 git+https://github.com/min-0-max/soksak-plugin-game-studios.git였다. 동작: 필드는 https://github.com/min-0-max/soksak-plugin-game-studios를 담는다. 검증: make check 통과.
 - [o] F1250-6 — P1, core F1250을 따른다: `plugin.json`은 publisher `maker`를 `soksak`으로 선언한다. core plugin reader가 이를 요구한다. Red: 현재 core의 `validateManifest`가 HEAD의 manifest를 `plugin game-studios: maker is required`로 거부했다. Green: 변환된 manifest가 `validateManifest`를 통과한다.
